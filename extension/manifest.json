@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "RTLize Pro",
   "version": "1.0",
-  "description": "Smartly aligns Arabic text to RTL by finding the common parent container.",
+  "description": "Aligns Arabic text to RTL block by block, without flipping the whole page.",
   "permissions": ["activeTab", "scripting"],
   "content_scripts": [
     {
