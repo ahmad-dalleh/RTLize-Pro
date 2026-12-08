@@ -10,10 +10,18 @@
  * when that block is mostly Arabic.
  */
 
-/** Arabic, Arabic Supplement, Arabic Extended-A and Arabic Presentation Forms. */
-const ARABIC_CHARS = '؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿';
+/**
+ * Arabic-script ranges, covering Arabic, Persian and Urdu (Hebrew is deliberately excluded):
+ * - U+0600-06FF  Arabic (incl. most Persian/Urdu letters such as pe, che, gaf, tteh, ddal, bari ye)
+ * - U+0750-077F  Arabic Supplement
+ * - U+0870-089F  Arabic Extended-B
+ * - U+08A0-08FF  Arabic Extended-A
+ * - U+FB50-FDFF  Arabic Presentation Forms-A, minus the U+FDD0-FDEF non-characters
+ * - U+FE70-FEFC  Arabic Presentation Forms-B, excluding U+FEFF (the BOM)
+ */
+const ARABIC_CHARS = '\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC';
 
-/** Regex to detect Arabic characters. */
+/** Regex to detect Arabic-script characters (Arabic, Persian, Urdu). */
 export const ARABIC_REGEX = new RegExp(`[${ARABIC_CHARS}]`);
 
 const ARABIC_LETTERS_GLOBAL = new RegExp(`[${ARABIC_CHARS}]`, 'g');
