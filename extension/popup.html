@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400..700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      width: 320px;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f8fafc;
+      color: #1e293b;
+      margin: 0;
+    }
+    .container {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .header {
+      display: flex; 
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .logo {
+      width: 32px;
+      height: 32px;
+      margin-right: 4px;
+    }
+    h1 {
+      font-size: 14px;
+      margin: 0;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .domain {
+      font-size: 10px;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: 1px solid #e2e8f0;
+      word-break: break-all;
+    }
+    .status-card {
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+    }
+    
+    .scope-selector {
+      display: flex;
+      background: #f1f5f9;
+      padding: 2px;
+      border-radius: 6px;
+      margin-bottom: 4px;
+    }
+    .scope-btn {
+      flex: 1;
+      padding: 6px;
+      font-size: 9px;
+      border-radius: 4px;
+      background: transparent;
+      color: #64748b;
+      border: none;
+      text-transform: uppercase;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .scope-btn.active {
+      background: white;
+      color: #2563eb;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border-radius: 6px;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn-enable { background: #2563eb; color: white; }
+    .btn-enable:hover { background: #1d4ed8; }
+    .btn-disable { background: #ef4444; color: white; }
+    .btn-disable:hover { background: #dc2626; }
+    
+    .btn-select { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    .btn-select:hover:not(:disabled) { background: #e2e8f0; color: #1e293b; }
+    .btn-select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      background: #f8fafc;
+      color: #94a3b8;
+      border-color: #e2e8f0;
+    }
+
+    .btn-clear { background: #fff1f2; color: #e11d48; border: 1px solid #fecdd3; padding: 6px; font-size: 9px; }
+    .btn-clear:hover { background: #ffe4e6; }
+
+    .manual-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-top: 4px;
+    }
+    .active-badge {
+      display: inline-block;
+      font-size: 9px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 20px;
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #bbf7d0;
+    }
+    .hint {
+      font-size: 10px;
+      color: #94a3b8;
+      text-align: center;
+      line-height: 1.4;
+    }
+    .settings-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #64748b;
+      margin-top: 4px;
+      margin-bottom: 2px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #475569;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .form-control {
+      width: 100%;
+      padding: 6px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: white;
+      color: #1e293b;
+      font-family: inherit;
+      outline: none;
+      box-sizing: border-box;
+    }
+    .form-control:focus {
+      border-color: #2563eb;
+    }
+    .slider-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slider {
+      flex: 1;
+      height: 4px;
+      border-radius: 2px;
+      background: #e2e8f0;
+      outline: none;
+      -webkit-appearance: none;
+      cursor: pointer;
+      margin: 8px 0;
+    }
+    .slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #2563eb;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    .slider::-webkit-slider-thumb:hover {
+      background: #1d4ed8;
+    }
+    .size-value {
+      font-size: 10px;
+      font-family: monospace;
+      font-weight: bold;
+      color: #2563eb;
+      min-width: 30px;
+      text-align: right;
+    }
+    
+    /* Custom Dropdown Styling */
+    .custom-select-container {
+      position: relative;
+      width: 100%;
+      user-select: none;
+      transition: margin-bottom 0.15s ease-in-out;
+    }
+    .custom-select-container.open {
+      margin-bottom: 230px;
+    }
+    .custom-select-trigger {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 6px;
+      border: 1px solid #e2e8f0;
+      background: white;
+      color: #1e293b;
+      cursor: pointer;
+      box-sizing: border-box;
+      transition: border-color 0.15s, box-shadow 0.15s;
+      direction: rtl;
+      text-align: right;
+    }
+    .custom-select-trigger:focus, .custom-select-container.open .custom-select-trigger {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+      outline: none;
+    }
+    .custom-select-arrow {
+      font-size: 8px;
+      color: #64748b;
+      transition: transform 0.15s;
+      margin-right: auto; /* Push arrow to the left in RTL */
+      margin-left: 4px;
+    }
+    .custom-select-container.open .custom-select-arrow {
+      transform: rotate(180deg);
+    }
+    .custom-select-options {
+      display: none;
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      right: 0;
+      background: white;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+      z-index: 1000;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 4px 0;
+      box-sizing: border-box;
+    }
+    .custom-select-options::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-select-options::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 4px;
+    }
+    .custom-select-options::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    .custom-select-options::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .custom-select-container.open .custom-select-options {
+      display: block;
+    }
+    .custom-select-option {
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #1e293b;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      line-height: 1.4;
+      border-bottom: 1px solid #f8fafc;
+      direction: rtl;
+      text-align: right;
+    }
+    .custom-select-option:last-child {
+      border-bottom: none;
+    }
+    .custom-select-option:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .custom-select-option.selected {
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <img src="icon48.png" class="logo" alt="Logo">
+      <h1>RTLize Pro</h1>
+    </div>
+    
+    <div id="domain-display" class="domain">Detecting site...</div>
+    
+    <div class="status-card">
+      <div class="scope-selector">
+        <button id="scope-site" class="scope-btn active">Entire Site</button>
+        <button id="scope-page" class="scope-btn">This Page Only</button>
+      </div>
+
+      <button id="toggle-btn" class="btn-enable">Enable Auto-Fix</button>
+      
+      <div class="manual-info" id="manual-info">
+        <button id="select-btn" class="btn-select">Select Element (RTL)</button>
+        <button id="select-ltr-btn" class="btn-select" disabled title="Enable Auto-Fix first to select LTR elements">Select Element (LTR)</button>
+        <div id="manual-status" style="display:none;" class="active-badge">
+          <span id="selector-count">0</span> Elements Fixed
+        </div>
+        <button id="clear-btn" class="btn-clear" style="display:none;">Remove All Manual Edits</button>
+      </div>
+    </div>
+
+    <div class="status-card">
+      <div class="settings-title" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 8px;">Arabic Text Options</div>
+      
+      <div class="scope-selector" style="margin-bottom: 8px;">
+        <button id="font-scope-site" class="scope-btn active">Entire Site</button>
+        <button id="font-scope-page" class="scope-btn">This Page Only</button>
+      </div>
+
+      <button id="font-toggle-btn" class="btn-enable" style="margin-bottom: 8px;">Enable Font Change</button>
+      
+      <div class="form-group" id="font-family-group">
+        <label class="form-label" for="custom-font-select-trigger">Arabic Font / الخط العربي</label>
+        <div class="custom-select-container" id="custom-font-select-container">
+          <div class="custom-select-trigger" id="custom-font-select-trigger" tabindex="0">
+            <span id="custom-font-select-value">الافتراضي - System Default</span>
+            <span class="custom-select-arrow">▼</span>
+          </div>
+          <div class="custom-select-options" id="custom-font-select-options"></div>
+        </div>
+      </div>
+
+      <div class="form-group" id="font-size-group" style="margin-top: 4px;">
+        <div class="form-label">
+          <span>Arabic Font Size</span>
+          <span id="size-display" class="size-value">100%</span>
+        </div>
+        <div class="slider-container">
+          <input type="range" id="arabic-size" class="slider" min="70" max="180" step="5" value="100">
+        </div>
+      </div>
+    </div>
+
+    <div class="hint italic">
+      Manual selection allows forcing RTL, or forcing LTR when Auto-Fix is enabled.
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
