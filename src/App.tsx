@@ -75,13 +75,13 @@ export default function App() {
 
   const copySnippet = () => {
     const snippet = `(function() {
-  const ARABIC_REGEX = /[\\u0600-\\u06FF]/;
-  const findArabicElements = (root = document) => {
+  const RTL_REGEX = /[\\u0590-\\u05FF\\u0600-\\u06FF\\u0750-\\u077F\\u0870-\\u089F\\u08A0-\\u08FF\\uFB1D-\\uFB4F\\uFB50-\\uFDCF\\uFDF0-\\uFDFF\\uFE70-\\uFEFC]/;
+  const findRTLElements = (root = document) => {
     const elements = [];
     const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
-      if (node.textContent && ARABIC_REGEX.test(node.textContent)) {
+      if (node.textContent && RTL_REGEX.test(node.textContent)) {
         const parent = node.parentElement;
         if (parent && !elements.includes(parent)) elements.push(parent);
       }
@@ -102,7 +102,7 @@ export default function App() {
     }
     return null;
   };
-  const common = findCommonAncestor(findArabicElements());
+  const common = findCommonAncestor(findRTLElements());
   if (common) {
     common.setAttribute('dir', 'rtl');
     common.setAttribute('data-rtlfree', 'rtl');
@@ -110,7 +110,7 @@ export default function App() {
     common.style.textAlign = 'right';
     console.log('RTL Applied to:', common);
   } else {
-    console.log('No Arabic text found.');
+    console.log('No RTL text found.');
   }
 })();`;
     navigator.clipboard.writeText(snippet);

@@ -1,12 +1,13 @@
 (function() {
-  const ARABIC_REGEX = /[\u0600-\u06FF]/;
+  // Hebrew, Arabic, Persian and Urdu ranges. Keep in sync with src/utils/rtlUtils.ts.
+  const RTL_REGEX = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB1D-\uFB4F\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC]/;
 
-  const findArabicElements = (root) => {
+  const findRTLElements = (root) => {
     const elements = [];
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
-      if (node.textContent && ARABIC_REGEX.test(node.textContent)) {
+      if (node.textContent && RTL_REGEX.test(node.textContent)) {
         const parent = node.parentElement;
         if (parent && !elements.includes(parent)) {
           elements.push(parent);
@@ -55,9 +56,9 @@
   };
 
   const runFix = () => {
-    const arabicElements = findArabicElements(document.body);
-    if (arabicElements.length > 0) {
-      const ancestor = findCommonAncestor(arabicElements);
+    const rtlElements = findRTLElements(document.body);
+    if (rtlElements.length > 0) {
+      const ancestor = findCommonAncestor(rtlElements);
       if (ancestor) {
         applyRTL(ancestor);
       }
