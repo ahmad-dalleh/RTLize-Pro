@@ -10,10 +10,10 @@ test('detects Arabic', () => {
   assert.ok(hasRTL('مرحبا بالعالم'));
 });
 
-test('detects Hebrew, including niqqud and presentation forms', () => {
-  assert.ok(hasRTL('שלום עולם'));
-  assert.ok(hasRTL('ְ')); // sheva (niqqud)
-  assert.ok(hasRTL('שׁ')); // shin with shin dot
+test('does not detect Hebrew', () => {
+  assert.equal(hasRTL('שלום'), false);
+  assert.equal(hasRTL('\u05B0'), false); // sheva (niqqud)
+  assert.equal(hasRTL('\uFB2A'), false); // Hebrew presentation form
 });
 
 test('detects Persian text and Persian-specific letters', () => {
@@ -36,7 +36,7 @@ test('detects extended Arabic blocks', () => {
 });
 
 test('finds RTL text mixed into LTR text', () => {
-  assert.ok(hasRTL('Hello שלום world'));
+  assert.ok(hasRTL('Hello سلام world'));
   assert.ok(hasRTL('Price: ۱۲۳ تومان'));
 });
 
@@ -48,7 +48,7 @@ test('ignores LTR text and lookalike non-RTL characters', () => {
 
 test('legacy Arabic names still work', () => {
   assert.equal(ARABIC_REGEX, RTL_REGEX);
-  assert.ok(hasArabic('שלום'));
+  assert.ok(hasArabic('پ'));
 });
 
 test('extension and clipboard snippet use the same regex', () => {

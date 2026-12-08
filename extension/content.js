@@ -1,6 +1,6 @@
 (function() {
-  // Hebrew, Arabic, Persian and Urdu ranges. Keep in sync with src/utils/rtlUtils.ts.
-  const RTL_REGEX = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB1D-\uFB4F\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC]/;
+  // Arabic, Persian and Urdu ranges. Keep in sync with src/utils/rtlUtils.ts.
+  const RTL_REGEX = /[\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC]/;
 
   const findRTLElements = (root) => {
     const elements = [];

@@ -3,27 +3,25 @@
  */
 
 /**
- * Regex matching any character from a right-to-left script we handle:
- * - U+0590-05FF   Hebrew
+ * Regex matching Arabic-script characters, including Persian and Urdu:
  * - U+0600-06FF   Arabic (incl. most Persian/Urdu letters: پ چ ژ گ ی ٹ ڈ ڑ ں ے)
  * - U+0750-077F   Arabic Supplement
  * - U+0870-089F   Arabic Extended-B
  * - U+08A0-08FF   Arabic Extended-A
- * - U+FB1D-FB4F   Hebrew presentation forms
  * - U+FB50-FDFF   Arabic Presentation Forms-A (minus non-characters U+FDD0-FDEF)
  * - U+FE70-FEFC   Arabic Presentation Forms-B (excludes U+FEFF, the BOM)
  *
  * Keep in sync with extension/content.js and the snippet in src/App.tsx
  * (a test checks this).
  */
-export const RTL_REGEX = /[\u0590-\u05FF\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB1D-\uFB4F\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC]/;
+export const RTL_REGEX = /[\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC]/;
 
 /** @deprecated Use RTL_REGEX. Kept for backwards compatibility. */
 export const ARABIC_REGEX = RTL_REGEX;
 
 /**
- * Checks if a string contains characters from a right-to-left script
- * (Arabic, Persian, Urdu, Hebrew).
+ * Checks if a string contains Arabic-script characters
+ * (Arabic, Persian, Urdu).
  */
 export const hasRTL = (text: string): boolean => {
   return RTL_REGEX.test(text);

@@ -75,7 +75,7 @@ export default function App() {
 
   const copySnippet = () => {
     const snippet = `(function() {
-  const RTL_REGEX = /[\\u0590-\\u05FF\\u0600-\\u06FF\\u0750-\\u077F\\u0870-\\u089F\\u08A0-\\u08FF\\uFB1D-\\uFB4F\\uFB50-\\uFDCF\\uFDF0-\\uFDFF\\uFE70-\\uFEFC]/;
+  const RTL_REGEX = /[\\u0600-\\u06FF\\u0750-\\u077F\\u0870-\\u089F\\u08A0-\\u08FF\\uFB50-\\uFDCF\\uFDF0-\\uFDFF\\uFE70-\\uFEFC]/;
   const findRTLElements = (root = document) => {
     const elements = [];
     const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT, null);
