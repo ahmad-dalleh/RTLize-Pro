@@ -184,29 +184,30 @@ document.addEventListener('DOMContentLoaded', async () => {
       return `https://fonts.googleapis.com/css2?family=${encodedFamily}${axisPart}&display=swap`;
     };
 
-    const loadAllFontsInPopup = () => {
-      const families = FONTS_LIST.filter(f => f.value !== 'default');
-      families.forEach(font => {
-        const query = font.fontQuery || font.value;
-        const url = buildGoogleFontUrl(query);
-        if (!url) return;
+    // Font stylesheets for the dropdown previews. The selected font loads right away;
+    // the rest load the first time the dropdown opens, not every time the popup opens.
+    const loadedPopupFonts = new Set();
+    const loadFontInPopup = (font) => {
+      if (!font || font.value === 'default' || loadedPopupFonts.has(font.value)) return;
+      loadedPopupFonts.add(font.value);
+      const url = buildGoogleFontUrl(font.fontQuery || font.value);
+      if (!url) return;
 
-        chrome.runtime.sendMessage({ action: "FETCH_FONT_CSS", url: url }, (response) => {
-          if (chrome.runtime?.id && response && response.success && response.cssText) {
-            const styleEl = document.createElement('style');
-            styleEl.id = `loaded-google-fonts-popup-${font.value.replace(/\s+/g, '-')}`;
-            styleEl.innerHTML = response.cssText;
-            document.head.appendChild(styleEl);
-          } else {
-            console.warn(`RTLize Pro: Failed to load Google Font ${font.value}:`, response?.error || 'unknown error');
-          }
-        });
+      chrome.runtime.sendMessage({ action: "FETCH_FONT_CSS", url: url }, (response) => {
+        if (chrome.runtime?.id && response && response.success && response.cssText) {
+          const styleEl = document.createElement('style');
+          styleEl.id = `loaded-google-fonts-popup-${font.value.replace(/\s+/g, '-')}`;
+          styleEl.textContent = response.cssText;
+          document.head.appendChild(styleEl);
+        } else {
+          loadedPopupFonts.delete(font.value);
+          console.warn(`RTLize Pro: Failed to load Google Font ${font.value}:`, response?.error || 'unknown error');
+        }
       });
     };
+    const loadAllFontsInPopup = () => FONTS_LIST.forEach(loadFontInPopup);
 
     if (customContainer && customTrigger && customValue && customOptionsContainer && arabicSizeSlider && sizeDisplay && fontScopeSiteBtn && fontScopePageBtn && fontToggleBtn) {
-      loadAllFontsInPopup();
-
       const getActiveFontKey = () => (currentFontScope === 'site' ? domain : pagePath);
 
       const updateFontControlsState = (enabled) => {
@@ -279,6 +280,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           const isFontCustomizationEnabled = enabledFontDomains.includes(activeFontKey);
           
           const fontObj = FONTS_LIST.find(f => f.value === selectedFont) || FONTS_LIST[0];
+          loadFontInPopup(fontObj);
           customValue.textContent = fontObj.text;
           customTrigger.style.fontFamily = `"${fontObj.fontName}", sans-serif`;
           customTrigger.style.fontSize = '13px';
@@ -299,6 +301,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           customContainer.classList.remove('open');
         } else {
           customContainer.classList.add('open');
+          loadAllFontsInPopup();
           // Smooth scroll the entire extension page to the bottom to show as much as possible of the dropdown list elements
           setTimeout(() => {
             window.scrollTo({

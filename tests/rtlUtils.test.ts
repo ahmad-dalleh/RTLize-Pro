@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  applyLTR,
   applyRTL,
   findBlockContainer,
   findRTLContainers,
@@ -104,5 +105,17 @@ describe('helpers', () => {
   it('findRTLContainers deduplicates blocks with several Arabic nodes', () => {
     document.body.innerHTML = `<p id="p">${AR}<br>${AR2}<em>${AR}</em></p>`;
     expect(findRTLContainers(document)).toEqual([$('#p')]);
+  });
+});
+
+describe('LTR overrides', () => {
+  it('never flips blocks inside an element the user set to LTR', () => {
+    document.body.innerHTML = `
+      <div id="ltr"><p id="inner">${AR}</p></div>
+      <p id="outer">${AR2}</p>`;
+    applyLTR($('#ltr'));
+    expect(runRTLFix(document)).toEqual([$('#outer')]);
+    expect(isRTL($('#inner'))).toBe(false);
+    expect($('#ltr').getAttribute('dir')).toBe('ltr');
   });
 });

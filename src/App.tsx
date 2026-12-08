@@ -13,6 +13,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { runRTLFix } from './utils/rtlUtils';
+// Built from the same rtlUtils.ts the extension uses, so the copied snippet never drifts.
+import browserSnippet from './generated/snippet.js?raw';
 
 const DEFAULT_CONTENT = `
 <div class="p-6 bg-white rounded-xl shadow-sm border border-slate-100">
@@ -43,6 +45,9 @@ const DEFAULT_CONTENT = `
 export default function App() {
   const [html, setHtml] = useState(DEFAULT_CONTENT);
   const [fixed, setFixed] = useState(false);
+  const [blockCount, setBlockCount] = useState(0);
+  // Bumped on reset so the preview remounts and drops RTL changes made to its DOM.
+  const [renderId, setRenderId] = useState(0);
   const [copied, setCopied] = useState(false);
   const [logs, setLogs] = useState<{time: string, msg: string, type: 'success' | 'info'}[]>([
     { time: '14:20:00', msg: 'System initialized. Waiting for input...', type: 'info' }
@@ -57,10 +62,12 @@ export default function App() {
   const handleFix = () => {
     if (previewRef.current) {
       addLog('Scanning DOM for Arabic content...');
-      const parent = runRTLFix(previewRef.current);
-      if (parent) {
+      const blocks = runRTLFix(previewRef.current);
+      if (blocks.length > 0) {
         setFixed(true);
-        addLog(`Applied RTL to <${parent.tagName.toLowerCase()}> container.`, 'success');
+        setBlockCount(blocks.length);
+        const tags = blocks.map(b => `<${b.tagName.toLowerCase()}>`).join(', ');
+        addLog(`Applied RTL to ${blocks.length} Arabic block(s): ${tags}.`, 'success');
       } else {
         addLog('No Arabic text nodes found in the current scope.', 'info');
       }
@@ -70,49 +77,12 @@ export default function App() {
   const handleReset = () => {
     setHtml(DEFAULT_CONTENT);
     setFixed(false);
+    setRenderId(id => id + 1);
     addLog('Resetting environment to defaults.');
   };
 
   const copySnippet = () => {
-    const snippet = `(function() {
-  const ARABIC_REGEX = /[\\u0600-\\u06FF]/;
-  const findArabicElements = (root = document) => {
-    const elements = [];
-    const walker = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT, null);
-    let node;
-    while ((node = walker.nextNode())) {
-      if (node.textContent && ARABIC_REGEX.test(node.textContent)) {
-        const parent = node.parentElement;
-        if (parent && !elements.includes(parent)) elements.push(parent);
-      }
-    }
-    return elements;
-  };
-  const findCommonAncestor = (elements) => {
-    if (elements.length === 0) return null;
-    if (elements.length === 1) return elements[0];
-    const getParents = (el) => {
-      const p = []; let c = el;
-      while (c) { p.push(c); c = c.parentElement; }
-      return p;
-    };
-    const pList = elements.map(getParents);
-    for (const p of pList[0]) {
-      if (pList.every(l => l.includes(p))) return p;
-    }
-    return null;
-  };
-  const common = findCommonAncestor(findArabicElements());
-  if (common) {
-    common.setAttribute('dir', 'rtl');
-    common.setAttribute('data-rtlfree', 'rtl');
-    common.style.direction = 'rtl';
-    common.style.textAlign = 'right';
-    console.log('RTL Applied to:', common);
-  } else {
-    console.log('No Arabic text found.');
-  }
-})();`;
+    const snippet = browserSnippet;
     navigator.clipboard.writeText(snippet);
     setCopied(true);
     addLog('Universal browser snippet copied to clipboard.');
@@ -257,7 +227,7 @@ export default function App() {
               <div className="flex gap-4 items-center">
                 <div className="flex items-center gap-1.5 bg-white px-2 py-1 rounded-md border border-slate-100 shadow-sm">
                   <span className={`w-1.5 h-1.5 rounded-full ${fixed ? 'bg-emerald-500 animate-pulse' : 'bg-slate-300'}`}></span>
-                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Parents Fixed: {fixed ? 1 : 0}</span>
+                  <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Blocks Fixed: {fixed ? blockCount : 0}</span>
                 </div>
                 <button 
                   onClick={handleReset}
@@ -298,7 +268,7 @@ export default function App() {
                     ref={previewRef}
                     className="min-h-full transition-all duration-700 bg-transparent"
                     dangerouslySetInnerHTML={{ __html: html }}
-                    key={html + fixed}
+                    key={`${renderId}:${html}`}
                   />
                   <AnimatePresence>
                     {!fixed && (
@@ -327,11 +297,11 @@ export default function App() {
             </div>
           </div>
 
-            <div className="bg-blue-600 rounded-xl p-8 text-white relative overflow-hidden shrink-0 group border border-blue-500 shadow-2xl">
+          <div className="bg-blue-600 rounded-xl p-8 text-white relative overflow-hidden shrink-0 group border border-blue-500 shadow-2xl">
             <div className="relative z-10">
               <h3 className="text-lg font-bold mb-1 group-hover:text-blue-100 transition-colors tracking-tight">Export for Chrome</h3>
               <p className="text-blue-100 text-xs mb-5 font-medium max-w-sm leading-relaxed italic opacity-90">
-                The extension now works per-site. Click the extension icon in Chrome to enable it for specific domains. Use 'Export to ZIP' to test local build.
+                The extension works per site. Click the extension icon in Chrome to turn on auto-fix, pick elements, or change the Arabic font for a site or a single page. Load the 'extension' folder in Chrome to try it.
               </p>
               <div className="flex gap-2 flex-wrap">
                 {['manifest.json', 'content.js', 'popup.html', 'popup.js'].map(file => (
