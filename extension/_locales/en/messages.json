@@ -88,5 +88,12 @@
   },
   "manualHint": {
     "message": "Manual selection allows forcing RTL, or forcing LTR when Auto-Fix is enabled."
+  },
+  "switchLanguage": {
+    "message": "العربية",
+    "description": "Button at the top of the popup that switches to the other language."
+  },
+  "switchLanguageTitle": {
+    "message": "Show the popup in Arabic"
   }
 }

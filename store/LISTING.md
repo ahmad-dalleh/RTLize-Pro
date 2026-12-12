@@ -23,8 +23,8 @@ Features
 • Auto-Fix: flips Arabic-script paragraphs, list items and table cells automatically, including text that loads later.
 • Per site or per page: turn it on for a whole site, or only for one page.
 • Manual picks: click any element to force it right-to-left, or keep an element left-to-right.
-• Arabic fonts: choose one of 32 Google Fonts (Cairo, Amiri, Tajawal, Noto Naskh and more) for Arabic letters only, and adjust the size from 70% to 180%. English text keeps the page's own font.
-• Arabic and English interface, following your browser's language.
+• Arabic fonts: choose one of 44 Arabic Google Fonts (Cairo, Amiri, Tajawal, Noto Naskh, Vazirmatn, Noto Nastaliq Urdu and more), each shown in its own style, for Arabic letters only, and adjust the size from 70% to 180%. English text keeps the page's own font.
+• Arabic interface by default, with a one-click switch to English.
 
 Privacy
 Nothing is collected. Your settings stay in your browser. The only network requests are font downloads from Google Fonts, and only when you turn on Font Change.
@@ -43,8 +43,8 @@ RTLize Pro يجعل النص العربي والفارسي والأردو مقر
 • التصحيح التلقائي: يقلب اتجاه الفقرات والقوائم وخلايا الجداول المكتوبة بالحروف العربية تلقائياً، حتى النص الذي يظهر لاحقاً.
 • لكل موقع أو لكل صفحة: فعّلها للموقع كاملاً أو لصفحة واحدة فقط.
 • الاختيار اليدوي: انقر على أي عنصر لتجعله من اليمين لليسار، أو لتبقيه من اليسار لليمين.
-• خطوط عربية: اختر من 32 خطاً من Google Fonts (القاهرة، أميري، تجول، نوتو نسخ وغيرها) للحروف العربية فقط، وغيّر الحجم من 70% إلى 180%. النص الإنجليزي يبقى بخط الموقع نفسه.
-• واجهة بالعربية والإنجليزية حسب لغة المتصفح.
+• خطوط عربية: اختر من 44 خطاً عربياً من Google Fonts (القاهرة، أميري، تجوّل، نوتو نسخ، وزيرمتن، نوتو نستعليق وغيرها)، يظهر كل منها بشكله الحقيقي، للحروف العربية فقط، وغيّر الحجم من 70% إلى 180%. النص الإنجليزي يبقى بخط الموقع نفسه.
+• واجهة بالعربية افتراضياً، مع زر للتحويل إلى الإنجليزية.
 
 الخصوصية
 لا تُجمع أي بيانات. إعداداتك تبقى في متصفحك. الطلب الوحيد عبر الإنترنت هو تنزيل الخطوط من Google Fonts، وفقط عند تفعيل تغيير الخط.
@@ -59,6 +59,8 @@ RTLize Pro يجعل النص العربي والفارسي والأردو مقر
 | Store icon (128×128) | `extension/icon128.png` |
 | Screenshot (1280×800), English listing | `images/screenshot-1-en-1280x800.png` |
 | Screenshot (1280×800), Arabic listing | `images/screenshot-1-ar-1280x800.png` |
+| Second screenshot (fonts), English | `images/screenshot-2-en-1280x800.png` |
+| Second screenshot (fonts), Arabic | `images/screenshot-2-ar-1280x800.png` |
 | Small promo tile (440×280), English | `images/promo-small-en-440x280.png` |
 | Small promo tile (440×280), Arabic | `images/promo-small-ar-440x280.png` |
 

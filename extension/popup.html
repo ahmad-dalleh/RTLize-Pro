@@ -2,9 +2,6 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400..700&display=swap" rel="stylesheet">
   <style>
     html { overflow-x: hidden; }
     body {
@@ -24,6 +21,44 @@
     }
     html[lang="ar"] .scope-btn { font-size: 11px; }
     h1 { direction: ltr; }
+    .lang-btn {
+      width: auto;
+      margin-inline-start: auto;
+      padding: 4px 10px;
+      font-size: 11px;
+      text-transform: none;
+      letter-spacing: normal;
+      background: white;
+      color: #2563eb;
+      border: 1px solid #bfdbfe;
+      border-radius: 20px;
+    }
+    .lang-btn:hover { background: #eff6ff; }
+    .lang-btn:lang(ar) { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; }
+    .custom-select-option .font-name {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 8px;
+      font-size: 15px;
+      overflow-wrap: anywhere;
+    }
+    .custom-select-option .font-latin {
+      font-size: 13px;
+      color: #475569;
+    }
+    .custom-select-option.selected .font-latin { color: #1d4ed8; }
+    .custom-select-option .font-note {
+      display: block;
+      font-size: 10px;
+      color: #64748b;
+      font-weight: 400;
+    }
+    .custom-select-trigger #custom-font-select-value {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     /* The font list is written right-to-left; in the English popup show it left-to-right. */
     html[dir="ltr"] .custom-select-trigger,
     html[dir="ltr"] .custom-select-option {
@@ -336,6 +371,7 @@
     <div class="header">
       <img src="icon48.png" class="logo" alt="Logo" data-i18n-alt="logoAlt">
       <h1>RTLize Pro</h1>
+      <button id="lang-btn" class="lang-btn" type="button">English</button>
     </div>
     
     <div id="domain-display" class="domain" data-i18n="detectingSite">Detecting site…</div>
@@ -390,6 +426,7 @@
 
     <div class="hint italic" data-i18n="manualHint">Manual selection allows forcing RTL, or forcing LTR when Auto-Fix is enabled.</div>
   </div>
+  <script src="fonts.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

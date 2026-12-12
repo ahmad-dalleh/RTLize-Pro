@@ -4,7 +4,7 @@
 
 RTLize Pro is a Chrome extension (Manifest V3) that makes Arabic, Persian and Urdu text readable on sites that don't handle right-to-left scripts. It finds blocks of Arabic-script text and switches just those blocks to right-to-left, leaving the rest of the page layout alone. It can also swap the font used for Arabic-script text. Everything is turned on per site or per page from the extension's popup.
 
-The popup is in English and Arabic. Chrome picks the language from the browser's language setting, and the Arabic popup is laid out right-to-left.
+The popup is in Arabic by default, laid out right-to-left. The **English** button at the top switches it to English (and **العربية** switches back); the choice is remembered.
 
 The repository also has a small React demo page where you can paste HTML and watch the same logic run on it.
 
@@ -18,7 +18,7 @@ Click the RTLize Pro icon in Chrome's toolbar. Each setting applies to the **Ent
 - **Select Element (RTL)** lets you click any element on the page to force it right-to-left. The choice is saved and re-applied on your next visit.
 - **Select Element (LTR)** (available once auto-fix is on) lets you click an element to keep it left-to-right. Auto-fix never flips anything inside it.
 - **Remove All Manual Edits** clears your RTL and LTR picks for the current scope.
-- **Enable Font Change** swaps the font used for Arabic-script characters only, using one of 32 Google Fonts (or the system default), and lets you scale its size from 70% to 180%. Latin text keeps the page's own font.
+- **Enable Font Change** swaps the font used for Arabic-script characters only, using one of 44 Arabic Google Fonts (or the system default). Each font is listed with its Arabic and Latin name, written in that font, so you can see how it looks before picking it, and lets you scale its size from 70% to 180%. Latin text keeps the page's own font.
 
 Turning a setting on or off reloads the tab. On sites where nothing is turned on, the extension does nothing and doesn't watch the page.
 
@@ -72,6 +72,7 @@ When it flips something, it logs `RTLize Pro: N Arabic block(s) set to RTL` in t
 | `extension/src/content.ts` | Content script source: per-site settings, auto-fix, the element picker and the Arabic font. |
 | `extension/content.js` | Generated bundle of the two files above. Do not edit by hand. |
 | `extension/popup.html`, `extension/popup.js` | The toolbar popup. |
+| `extension/fonts.js` | The Arabic font list: Google Fonts name, Arabic name, and a short note in each language. |
 | `extension/background.js` | Service worker that downloads Google Fonts stylesheets. It only fetches `https://fonts.googleapis.com/css2?` URLs. |
 | `extension/manifest.json` | Chrome extension manifest. Its name and description come from `_locales`. |
 | `extension/_locales/en`, `extension/_locales/ar` | English and Arabic text for the popup and the store name and description (`chrome.i18n`). |
@@ -113,7 +114,7 @@ The tests cover:
 
 ## Translations
 
-Popup text lives in `extension/_locales/<language>/messages.json`. To change a label, edit both `en` and `ar`. In `popup.html`, an element with `data-i18n="key"` gets its text from that key (`data-i18n-title` and `data-i18n-alt` set the tooltip and image text). In `popup.js`, use `msg('key')`. The tests fail if a key is missing from either language.
+Popup text lives in `extension/_locales/<language>/messages.json`. To change a label, edit both `en` and `ar`. The popup loads these files itself (so it can switch language without changing Chrome's language), and Chrome uses them for the extension's name and description. In `popup.html`, an element with `data-i18n="key"` gets its text from that key (`data-i18n-title` and `data-i18n-alt` set the tooltip and image text). In `popup.js`, use `msg('key')`. The tests fail if a key is missing from either language.
 
 ## Publishing to the Chrome Web Store
 

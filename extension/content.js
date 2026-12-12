@@ -280,13 +280,14 @@
     }
   `;
   };
-  var buildGoogleFontUrl = (fontName) => {
-    const query = fontName === "Noto Naskh Arabic" ? "Noto Naskh Arabic:wght@400..700" : fontName;
-    const colon = query.indexOf(":");
-    const family = colon === -1 ? query : query.substring(0, colon);
-    const axis = colon === -1 ? "" : query.substring(colon);
-    return `${FONT_CSS_PREFIX}family=${family.trim().replace(/\s+/g, "+")}${axis}&display=swap`;
-  };
+  var buildGoogleFontUrl = (fontName) => `${FONT_CSS_PREFIX}family=${fontName.trim().replace(/\s+/g, "+")}:wght@400;700&display=swap`;
+  var rangeCoversArabic = (range) => range.split(",").some((part) => {
+    const m = part.trim().match(/^U\+([0-9A-F?]+)(?:-([0-9A-F]+))?$/i);
+    if (!m) return false;
+    const lo = parseInt(m[1].replace(/\?/g, "0"), 16);
+    const hi = m[2] ? parseInt(m[2], 16) : parseInt(m[1].replace(/\?/g, "F"), 16);
+    return lo <= 1575 && 1575 <= hi;
+  });
   var processFontCss = (cssText, sizeAdjust) => {
     const css = cssText.replace(/font-family\s*:\s*[^;]+;/gi, `font-family: '${FONT_FAMILY}';`);
     const lower = css.toLowerCase().replace(/\s+/g, "");
@@ -296,6 +297,7 @@
     const hasRegular = lower.includes("font-weight:400") || lower.includes("font-weight:normal") || !lower.includes("font-weight:");
     const withWeight = (content, weight) => /font-weight\s*:/i.test(content) ? content.replace(/font-weight\s*:[^;]+;/gi, `font-weight: ${weight};`) : `${content}  font-weight: ${weight};
 `;
+    const hasArabicSubset = [...css.matchAll(/unicode-range\s*:([^;]+);/gi)].some((m) => rangeCoversArabic(m[1]));
     let processed = "";
     let index = 0;
     while ((index = css.indexOf("@font-face", index)) !== -1) {
@@ -304,6 +306,9 @@
       const end = css.indexOf("}", start);
       if (end === -1) break;
       let content = css.substring(start + 1, end);
+      index = end + 1;
+      const range = content.match(/unicode-range\s*:([^;]+);/i)?.[1];
+      if (hasArabicSubset && range && !rangeCoversArabic(range)) continue;
       content = content.replace(/unicode-range\s*:[^;]+;/gi, "").replace(/size-adjust\s*:[^;]+;/gi, "");
       content += `
   unicode-range: ${ARABIC_UNICODE_RANGE};
@@ -315,7 +320,6 @@
 `;
       if (!hasRegular) processed += `@font-face {${withWeight(content, 400)}}
 `;
-      index = end + 1;
     }
     return processed || css;
   };
