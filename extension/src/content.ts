@@ -133,13 +133,20 @@ const localFontFace = (fontName: string | null, sizeAdjust: string) => {
   `;
 };
 
-const buildGoogleFontUrl = (fontName: string) => {
-  const query = fontName === 'Noto Naskh Arabic' ? 'Noto Naskh Arabic:wght@400..700' : fontName;
-  const colon = query.indexOf(':');
-  const family = colon === -1 ? query : query.substring(0, colon);
-  const axis = colon === -1 ? '' : query.substring(colon);
-  return `${FONT_CSS_PREFIX}family=${family.trim().replace(/\s+/g, '+')}${axis}&display=swap`;
-};
+// Regular and bold. Google Fonts returns only the weights a font has, so this
+// also works for single-weight fonts.
+const buildGoogleFontUrl = (fontName: string) =>
+  `${FONT_CSS_PREFIX}family=${fontName.trim().replace(/\s+/g, '+')}:wght@400;700&display=swap`;
+
+/** True if a unicode-range value (e.g. "U+0600-06FF, U+200C") covers Arabic letters. */
+const rangeCoversArabic = (range: string) =>
+  range.split(',').some((part) => {
+    const m = part.trim().match(/^U\+([0-9A-F?]+)(?:-([0-9A-F]+))?$/i);
+    if (!m) return false;
+    const lo = parseInt(m[1].replace(/\?/g, '0'), 16);
+    const hi = m[2] ? parseInt(m[2], 16) : parseInt(m[1].replace(/\?/g, 'F'), 16);
+    return lo <= 0x0627 && 0x0627 <= hi; // ARABIC LETTER ALEF
+  });
 
 /** Rewrites a Google Fonts stylesheet so it only applies to Arabic-script characters. */
 const processFontCss = (cssText: string, sizeAdjust: string) => {
@@ -156,6 +163,8 @@ const processFontCss = (cssText: string, sizeAdjust: string) => {
       ? content.replace(/font-weight\s*:[^;]+;/gi, `font-weight: ${weight};`)
       : `${content}  font-weight: ${weight};\n`;
 
+  const hasArabicSubset = [...css.matchAll(/unicode-range\s*:([^;]+);/gi)].some((m) => rangeCoversArabic(m[1]));
+
   let processed = '';
   let index = 0;
   while ((index = css.indexOf('@font-face', index)) !== -1) {
@@ -165,6 +174,11 @@ const processFontCss = (cssText: string, sizeAdjust: string) => {
     if (end === -1) break;
 
     let content = css.substring(start + 1, end);
+    index = end + 1;
+    // Google Fonts splits a font into subsets (arabic, latin, ...). Only the
+    // Arabic subset is useful here, so skip the others when one exists.
+    const range = content.match(/unicode-range\s*:([^;]+);/i)?.[1];
+    if (hasArabicSubset && range && !rangeCoversArabic(range)) continue;
     content = content.replace(/unicode-range\s*:[^;]+;/gi, '').replace(/size-adjust\s*:[^;]+;/gi, '');
     content += `\n  unicode-range: ${ARABIC_UNICODE_RANGE};\n  size-adjust: ${sizeAdjust};\n`;
     processed += `@font-face {${content}}\n`;
@@ -173,8 +187,6 @@ const processFontCss = (cssText: string, sizeAdjust: string) => {
     if (!hasBold) processed += `@font-face {${withWeight(content, 700)}}\n`;
     // Bold-only fonts: reuse the face for regular text too.
     if (!hasRegular) processed += `@font-face {${withWeight(content, 400)}}\n`;
-
-    index = end + 1;
   }
   return processed || css;
 };

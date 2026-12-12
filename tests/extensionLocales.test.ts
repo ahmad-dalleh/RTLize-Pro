@@ -49,7 +49,7 @@ describe('store zip', () => {
   it('includes what Chrome needs and leaves out the sources', () => {
     const files: string[] = listExtensionFiles();
     for (const f of ['manifest.json', 'content.js', 'background.js', 'popup.html', 'popup.js', 'icon128.png',
-      '_locales/en/messages.json', '_locales/ar/messages.json']) expect(files).toContain(f);
+      '_locales/en/messages.json', '_locales/ar/messages.json', 'fonts.js']) expect(files).toContain(f);
     expect(files.some((f) => f.startsWith('src/'))).toBe(false);
   });
 

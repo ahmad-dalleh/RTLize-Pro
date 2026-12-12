@@ -1,13 +1,42 @@
 // Logic for the extension popup
 
-// Text comes from _locales/<lang>/messages.json via chrome.i18n, so the popup
-// follows the browser's language (Arabic gets a right-to-left layout).
-const msg = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
+// Popup text comes from _locales/<lang>/messages.json. The popup is Arabic by
+// default; the button at the top switches to English and the choice is saved
+// in chrome.storage.local (uiLanguage). chrome.i18n can't switch language at
+// runtime, so the popup reads the message files itself.
+const UI_LANGUAGES = ['ar', 'en'];
+const DEFAULT_UI_LANGUAGE = 'ar';
+let messages = {};
+let uiLanguage = DEFAULT_UI_LANGUAGE;
 
-function localizePopup() {
-  const uiLang = chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage() : 'en';
-  document.documentElement.lang = uiLang.split('-')[0];
-  document.documentElement.dir = chrome.i18n.getMessage('@@bidi_dir') || 'ltr';
+const msg = (key, subs = []) => {
+  const entry = messages[key];
+  if (!entry) return key;
+  let text = entry.message;
+  for (const [name, ph] of Object.entries(entry.placeholders || {})) {
+    const index = Number(String(ph.content).replace('$', '')) - 1;
+    text = text.split(`$${name.toUpperCase()}$`).join(subs[index] ?? '');
+  }
+  return text;
+};
+
+const getUiLanguage = () =>
+  new Promise((resolve) => {
+    chrome.storage.local.get(['uiLanguage'], (res) => {
+      resolve(UI_LANGUAGES.includes(res.uiLanguage) ? res.uiLanguage : DEFAULT_UI_LANGUAGE);
+    });
+  });
+
+async function localizePopup() {
+  uiLanguage = await getUiLanguage();
+  try {
+    const res = await fetch(chrome.runtime.getURL(`_locales/${uiLanguage}/messages.json`));
+    messages = await res.json();
+  } catch (err) {
+    console.warn('RTLize Pro: could not load popup text', err);
+  }
+  document.documentElement.lang = uiLanguage;
+  document.documentElement.dir = uiLanguage === 'ar' ? 'rtl' : 'ltr';
   document.title = msg('actionTitle');
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = msg(el.dataset.i18n);
@@ -18,10 +47,21 @@ function localizePopup() {
   document.querySelectorAll('[data-i18n-alt]').forEach((el) => {
     el.alt = msg(el.dataset.i18nAlt);
   });
+
+  const langBtn = document.getElementById('lang-btn');
+  if (langBtn) {
+    const other = uiLanguage === 'ar' ? 'en' : 'ar';
+    langBtn.textContent = msg('switchLanguage');
+    langBtn.lang = other;
+    langBtn.title = msg('switchLanguageTitle');
+    langBtn.onclick = () => {
+      chrome.storage.local.set({ uiLanguage: other }, () => window.location.reload());
+    };
+  }
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
-  localizePopup();
+  await localizePopup();
   const toggleBtn = document.getElementById('toggle-btn');
   const selectBtn = document.getElementById('select-btn');
   const selectLtrBtn = document.getElementById('select-ltr-btn');
@@ -156,68 +196,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     let currentFontScope = 'site'; // 'site' or 'page'
     let selectedFont = 'default';
 
+    // Fonts come from fonts.js. Each option shows the Arabic name and the Latin
+    // name, written in that font, plus a short note in the popup's language.
     const FONTS_LIST = [
-      { value: 'default', text: msg('fontDefault'), fontName: 'inherit' },
-      { value: 'Cairo', text: 'القاهرة (Cairo) - Modern Sans-Serif / خط حديث', fontName: 'Cairo' },
-      { value: 'Amiri', text: 'أميري (Amiri) - Classic Serif / خط كلاسيكي بزوائد', fontName: 'Amiri' },
-      { value: 'Tajawal', text: 'تجول (Tajawal) - Clean Sans / خط مبسط نظيف', fontName: 'Tajawal' },
-      { value: 'Almarai', text: 'المراعي (Almarai) - Legible Sans / خط واضح مقروء', fontName: 'Almarai' },
-      { value: 'El Messiri', text: 'المسيري (El Messiri) - Decorative Serif / خط مزخرف بزوائد', fontName: 'El Messiri' },
-      { value: 'IBM Plex Sans Arabic', text: 'آي بي إم بلكس (IBM Plex) - Tech/Modern / خط تقني حديث', fontName: 'IBM Plex Sans Arabic' },
-      { value: 'Changa', text: 'تشانغا (Changa) - Bold Modern / خط عريض حديث', fontName: 'Changa' },
-      { value: 'Reem Kufi', text: 'ريم كوفي (Reem Kufi) - Kufic Style / خط كوفي أنيق', fontName: 'Reem Kufi' },
-      { value: 'Readex Pro', text: 'ريدكس برو (Readex Pro) - Modern Sans / خط حديث ممتاز', fontName: 'Readex Pro' },
-      { value: 'Noto Sans Arabic', text: 'نوتو سانز (Noto Sans) - Clean Universal / خط حديث شامل', fontName: 'Noto Sans Arabic' },
-      { value: 'Noto Naskh Arabic', text: 'نوتو نسخ (Noto Naskh) - Traditional Naskh / خط نسخ تقليدي', fontName: 'Noto Naskh Arabic', fontQuery: 'Noto Naskh Arabic:wght@400..700' },
-      { value: 'Noto Kufi Arabic', text: 'نوتو كوفي (Noto Kufi) - Modern Kufic / خط كوفي حديث', fontName: 'Noto Kufi Arabic' },
-      { value: 'Amiri Quran', text: 'أميري المصحف (Amiri Quran) - Classical Quranic Naskh / خط المصحف', fontName: 'Amiri Quran' },
-      { value: 'Jomhuria', text: 'جمهورية (Jomhuria) - Heavy Bold Display / خط عريض سميك جداً', fontName: 'Jomhuria' },
-      { value: 'Lalezar', text: 'لاله زار (Lalezar) - Retro Display / خط عريض كلاسيكي', fontName: 'Lalezar' },
-      { value: 'Aref Ruqaa', text: 'عارف رقعة (Aref Ruqaa) - Classical Ruq\'ah / خط رقعة تراثي', fontName: 'Aref Ruqaa' },
-      { value: 'Mada', text: 'مدى (Mada) - Elegant Technical / خط تقني أنيق', fontName: 'Mada' },
-      { value: 'Lemonada', text: 'ليمونادة (Lemonada) - Creative Playful / خط إبداعي مرح', fontName: 'Lemonada' },
-      { value: 'Kufam', text: 'كوفام (Kufam) - Modern Kufic / خط كوفي مطور', fontName: 'Kufam' },
-      { value: 'Baloo Bhaijaan 2', text: 'بالو بهايجان (Baloo Bhaijaan) - Rounded Friendly / خط دائري لطيف', fontName: 'Baloo Bhaijaan 2' },
-      { value: 'Harmattan', text: 'هرمتان (Harmattan) - Soft Sans-Serif / خط ناعم مبسط', fontName: 'Harmattan' },
-      { value: 'Katibeh', text: 'كتيبة (Katibeh) - Cursive Headline / خط متصل للعناوين', fontName: 'Katibeh' },
-      { value: 'Lateef', text: 'لطيف (Lateef) - Traditional South Asian / خط نسخ بلمسة جمالية', fontName: 'Lateef' },
-      { value: 'Markazi Text', text: 'المركزي (Markazi Text) - Legible Naskh / خط نسخ مقروء', fontName: 'Markazi Text' },
-      { value: 'Ruwudu', text: 'روودو (Ruwudu) - Authentic Literary / خط أدبي أصيل', fontName: 'Ruwudu' },
-      { value: 'Scheherazade New', text: 'شهرزاد (Scheherazade New) - Traditional Serif / خط نسخ تراثي', fontName: 'Scheherazade New' },
-      { value: 'Marhey', text: 'مرحي (Marhey) - Creative Display / خط إبداعي حديث', fontName: 'Marhey' },
-      { value: 'Qahiri', text: 'قاهري (Qahiri) - Ancient Geometric Kufic / خط كوفي هندسي قديم', fontName: 'Qahiri' },
-      { value: 'Rakkas', text: 'رقاص (Rakkas) - Novelty Display / خط حركي استعراضي', fontName: 'Rakkas' },
-      { value: 'Vibes', text: 'فايبز (Vibes) - Fluid Calligraphic / خط كاليغرافي انسيابي', fontName: 'Vibes' },
-      { value: 'Cairo Play', text: 'كاييرو بلاي (Cairo Play) - Playful Display / خط كاييرو مرح للعناوين', fontName: 'Cairo Play' },
-      { value: 'Zain', text: 'زين (Zain) - Elegant Slim Sans-Serif / خط زين نحيف أنيق', fontName: 'Zain' }
+      { value: 'default', name: msg('fontDefault'), note: '', fontName: 'inherit' },
+      ...(globalThis.RTLIZE_FONTS || []).map((f) => ({
+        value: f.value,
+        name: `${f.ar} · ${f.value}`,
+        ar: f.ar,
+        note: uiLanguage === 'ar' ? f.arNote : f.en,
+        fontName: f.value,
+      })),
     ];
 
-    // Each entry's text is "Arabic name (Latin name) - English note / Arabic note".
-    // Show only the part that matches the popup's language.
-    const isArabicUi = document.documentElement.lang === 'ar';
-    FONTS_LIST.forEach((font) => {
-      if (font.value === 'default') return;
-      const dash = font.text.indexOf(' - ');
-      const slash = font.text.lastIndexOf(' / ');
-      if (dash < 0 || slash < dash) return;
-      const arName = font.text.slice(0, dash);
-      const enNote = font.text.slice(dash + 3, slash);
-      const arNote = font.text.slice(slash + 3);
-      font.text = isArabicUi ? `${arName} – ${arNote}` : `${font.value} – ${enNote}`;
-    });
-
-    const buildGoogleFontUrl = (fontQuery) => {
-      if (!fontQuery || fontQuery === 'default') return null;
-      let familyPart = fontQuery;
-      let axisPart = '';
-      if (fontQuery.includes(':')) {
-        const colonIdx = fontQuery.indexOf(':');
-        familyPart = fontQuery.substring(0, colonIdx);
-        axisPart = fontQuery.substring(colonIdx);
-      }
-      const encodedFamily = familyPart.trim().replace(/\s+/g, '+');
-      return `https://fonts.googleapis.com/css2?family=${encodedFamily}${axisPart}&display=swap`;
-    };
+    // Preview stylesheet: only the glyphs of the font's own name (Google Fonts
+    // `text=`), so opening the list downloads very little.
+    const buildPreviewFontUrl = (font) =>
+      `https://fonts.googleapis.com/css2?family=${font.value.trim().replace(/\s+/g, '+')}` +
+      `&text=${encodeURIComponent(font.name)}&display=swap`;
 
     // Font stylesheets for the dropdown previews. The selected font loads right away;
     // the rest load the first time the dropdown opens, not every time the popup opens.
@@ -225,8 +221,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const loadFontInPopup = (font) => {
       if (!font || font.value === 'default' || loadedPopupFonts.has(font.value)) return;
       loadedPopupFonts.add(font.value);
-      const url = buildGoogleFontUrl(font.fontQuery || font.value);
-      if (!url) return;
+      const url = buildPreviewFontUrl(font);
 
       chrome.runtime.sendMessage({ action: "FETCH_FONT_CSS", url: url }, (response) => {
         if (chrome.runtime?.id && response && response.success && response.cssText) {
@@ -279,14 +274,34 @@ document.addEventListener('DOMContentLoaded', async () => {
             optionEl.classList.add('selected');
           }
           optionEl.setAttribute('data-value', font.value);
-          optionEl.style.fontFamily = `"${font.fontName}", sans-serif`;
-          optionEl.style.fontSize = '13px';
-          optionEl.textContent = font.text;
+          const nameEl = document.createElement('span');
+          nameEl.className = 'font-name';
+          nameEl.style.fontFamily = `"${font.fontName}", sans-serif`;
+          if (font.ar) {
+            // Arabic and Latin names as separate pieces so the text direction never mixes them up.
+            const arEl = document.createElement('bdi');
+            arEl.lang = 'ar';
+            arEl.textContent = font.ar;
+            const latinEl = document.createElement('bdi');
+            latinEl.lang = 'en';
+            latinEl.className = 'font-latin';
+            latinEl.textContent = font.value;
+            nameEl.append(arEl, latinEl);
+          } else {
+            nameEl.textContent = font.name;
+          }
+          optionEl.appendChild(nameEl);
+          if (font.note) {
+            const noteEl = document.createElement('span');
+            noteEl.className = 'font-note';
+            noteEl.textContent = font.note;
+            optionEl.appendChild(noteEl);
+          }
 
           optionEl.onclick = (e) => {
             e.stopPropagation();
             selectedFont = font.value;
-            customValue.textContent = font.text;
+            customValue.textContent = font.name;
             customTrigger.style.fontFamily = `"${font.fontName}", sans-serif`;
             customTrigger.style.fontSize = '13px';
             
@@ -316,7 +331,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           
           const fontObj = FONTS_LIST.find(f => f.value === selectedFont) || FONTS_LIST[0];
           loadFontInPopup(fontObj);
-          customValue.textContent = fontObj.text;
+          customValue.textContent = fontObj.name;
           customTrigger.style.fontFamily = `"${fontObj.fontName}", sans-serif`;
           customTrigger.style.fontSize = '13px';
           

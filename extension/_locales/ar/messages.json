@@ -88,5 +88,12 @@
   },
   "manualHint": {
     "message": "الاختيار اليدوي يتيح فرض الاتجاه من اليمين لليسار، أو من اليسار لليمين عند تفعيل التصحيح التلقائي."
+  },
+  "switchLanguage": {
+    "message": "English",
+    "description": "Button at the top of the popup that switches to the other language."
+  },
+  "switchLanguageTitle": {
+    "message": "عرض النافذة بالإنجليزية"
   }
 }
