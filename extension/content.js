@@ -5,6 +5,9 @@
   var ARABIC_REGEX = new RegExp(`[${ARABIC_CHARS}]`);
   var ARABIC_LETTERS_GLOBAL = new RegExp(`[${ARABIC_CHARS}]`, "g");
   var LATIN_LETTERS_GLOBAL = /[A-Za-zÀ-ɏ]/g;
+  var HAS_LATIN = /[A-Za-zÀ-ɏ]/;
+  var URL_GLOBAL = /(?:https?:\/\/|www\.)\S+/gi;
+  var withoutUrls = (text) => text.replace(URL_GLOBAL, " ");
   var RTL_MARKER = "data-rtlfree";
   var IGNORED_TAGS = /* @__PURE__ */ new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG"]);
   var PAGE_ROOTS = /* @__PURE__ */ new Set(["HTML", "BODY", "HEAD"]);
@@ -51,7 +54,7 @@
   var isMostlyArabic = (text) => {
     const arabic = text.match(ARABIC_LETTERS_GLOBAL)?.length ?? 0;
     if (arabic === 0) return false;
-    const latin = text.match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
+    const latin = withoutUrls(text).match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
     return arabic >= latin;
   };
   var isBlockElement = (el) => {
@@ -124,6 +127,26 @@
   var MARKER_INSIDE_ATTR = "data-rtlfree-marker";
   var canFlip = (el) => !(el.hasAttribute("dir") && el.getAttribute(RTL_MARKER) !== "rtl") && !el.closest(`[${RTL_MARKER}="ltr"]`);
   var isRTLList = (list) => Boolean(list && (list.getAttribute(RTL_MARKER) === "rtl" || list.getAttribute("dir")?.toLowerCase() === "rtl"));
+  var ownItems = (list) => [...list.querySelectorAll("li")].filter((li) => li.parentElement?.closest(LIST_SELECTOR) === list);
+  var isMostlyArabicList = (list) => {
+    const texts = /* @__PURE__ */ new Map();
+    for (const li of ownItems(list)) texts.set(li, "");
+    const walker = list.ownerDocument.createTreeWalker(list, NodeFilter.SHOW_TEXT);
+    let node;
+    while (node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || isIgnored(parent, list) || parent.closest(LIST_SELECTOR) !== list) continue;
+      const item = parent.closest("li");
+      if (item && texts.has(item)) texts.set(item, texts.get(item) + (node.textContent ?? ""));
+    }
+    let arabic = 0;
+    let latin = 0;
+    for (const text of texts.values()) {
+      if (isMostlyArabic(text)) arabic++;
+      else if (HAS_LATIN.test(withoutUrls(text))) latin++;
+    }
+    return arabic > 0 && arabic >= latin;
+  };
   var findRTLLists = (blocks, root = document) => {
     const scope = resolveRoot(root);
     const lists = /* @__PURE__ */ new Set();
@@ -133,7 +156,7 @@
         if (PAGE_ROOTS.has(curr.tagName.toUpperCase())) break;
         if (LIST_TAGS.has(curr.tagName.toUpperCase()) && !checked.has(curr)) {
           checked.add(curr);
-          if (canFlip(curr) && isMostlyArabic(curr.textContent ?? "")) lists.add(curr);
+          if (canFlip(curr) && isMostlyArabicList(curr)) lists.add(curr);
         }
         if (curr === scope) break;
       }
@@ -146,7 +169,8 @@
     containers.forEach(applyRTL);
     for (const list of lists) {
       applyRTL(list);
-      list.querySelectorAll(`:scope > li[${MARKER_INSIDE_ATTR}]`).forEach((li) => {
+      list.querySelectorAll(`li[${MARKER_INSIDE_ATTR}]`).forEach((li) => {
+        if (li.parentElement?.closest(LIST_SELECTOR) !== list) return;
         li.style.removeProperty("list-style-position");
         li.removeAttribute(MARKER_INSIDE_ATTR);
       });
