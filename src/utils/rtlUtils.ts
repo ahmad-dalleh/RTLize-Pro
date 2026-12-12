@@ -26,6 +26,14 @@ export const ARABIC_REGEX = new RegExp(`[${ARABIC_CHARS}]`);
 
 const ARABIC_LETTERS_GLOBAL = new RegExp(`[${ARABIC_CHARS}]`, 'g');
 const LATIN_LETTERS_GLOBAL = /[A-Za-zÀ-ɏ]/g;
+const HAS_LATIN = /[A-Za-zÀ-ɏ]/;
+
+/**
+ * Web addresses are not words: a long link (common in AI answers with sources)
+ * would otherwise outweigh the Arabic sentence around it.
+ */
+const URL_GLOBAL = /(?:https?:\/\/|www\.)\S+/gi;
+const withoutUrls = (text: string): string => text.replace(URL_GLOBAL, ' ');
 
 /** Marker attribute set on every element this tool flips. */
 export const RTL_MARKER = 'data-rtlfree';
@@ -54,9 +62,10 @@ export const hasArabic = (text: string): boolean => ARABIC_REGEX.test(text);
 export const isMostlyArabic = (text: string): boolean => {
   const arabic = text.match(ARABIC_LETTERS_GLOBAL)?.length ?? 0;
   if (arabic === 0) return false;
-  const latin = text.match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
+  const latin = withoutUrls(text).match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
   return arabic >= latin;
 };
+
 
 /** True for elements laid out as blocks (anything that is not inline-level). */
 export const isBlockElement = (el: Element): boolean => {
@@ -160,6 +169,35 @@ const canFlip = (el: Element): boolean =>
 const isRTLList = (list: Element | null): boolean =>
   Boolean(list && (list.getAttribute(RTL_MARKER) === 'rtl' || list.getAttribute('dir')?.toLowerCase() === 'rtl'));
 
+/** The items that belong to `list` itself (not to a list nested inside it), even when wrapped in other elements. */
+const ownItems = (list: Element): Element[] =>
+  [...list.querySelectorAll('li')].filter((li) => li.parentElement?.closest(LIST_SELECTOR) === list);
+
+/**
+ * A list is Arabic when at least as many of its items are mostly Arabic as are
+ * mostly Latin. Each item is judged on its own text, without the lists nested
+ * in it, so one long English line or link can't outvote the other items.
+ */
+export const isMostlyArabicList = (list: Element): boolean => {
+  const texts = new Map<Element, string>();
+  for (const li of ownItems(list)) texts.set(li, '');
+  const walker = list.ownerDocument!.createTreeWalker(list, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || isIgnored(parent, list) || parent.closest(LIST_SELECTOR) !== list) continue;
+    const item = parent.closest('li');
+    if (item && texts.has(item)) texts.set(item, texts.get(item) + (node.textContent ?? ''));
+  }
+  let arabic = 0;
+  let latin = 0;
+  for (const text of texts.values()) {
+    if (isMostlyArabic(text)) arabic++;
+    else if (HAS_LATIN.test(withoutUrls(text))) latin++;
+  }
+  return arabic > 0 && arabic >= latin;
+};
+
 /**
  * Bullets and numbers are drawn on the side the list (<ul>/<ol>) starts on, and
  * the list's indent is on that side too. Flipping only the text inside an item
@@ -176,7 +214,7 @@ export const findRTLLists = (blocks: Element[], root: Element | Document = docum
       if (PAGE_ROOTS.has(curr.tagName.toUpperCase())) break;
       if (LIST_TAGS.has(curr.tagName.toUpperCase()) && !checked.has(curr)) {
         checked.add(curr);
-        if (canFlip(curr) && isMostlyArabic(curr.textContent ?? '')) lists.add(curr as HTMLElement);
+        if (canFlip(curr) && isMostlyArabicList(curr)) lists.add(curr as HTMLElement);
       }
       if (curr === scope) break;
     }
@@ -195,7 +233,8 @@ export const runRTLFix = (root: Element | Document = document): HTMLElement[] =>
   for (const list of lists) {
     applyRTL(list);
     // The list is RTL now, so bullets moved inside an item earlier can go back outside.
-    list.querySelectorAll<HTMLElement>(`:scope > li[${MARKER_INSIDE_ATTR}]`).forEach((li) => {
+    list.querySelectorAll<HTMLElement>(`li[${MARKER_INSIDE_ATTR}]`).forEach((li) => {
+      if (li.parentElement?.closest(LIST_SELECTOR) !== list) return;
       li.style.removeProperty('list-style-position');
       li.removeAttribute(MARKER_INSIDE_ATTR);
     });

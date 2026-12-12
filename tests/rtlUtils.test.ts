@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import {
   applyLTR,
   applyRTL,
@@ -181,10 +183,10 @@ describe('lists (bullets and numbers on the right)', () => {
   });
 
   it('moves the bullet back outside once the whole list turns Arabic', () => {
-    document.body.innerHTML = `<ul id="ul"><li id="ar">${AR}</li><li>An English item with many many words</li></ul>`;
+    document.body.innerHTML = `<ul id="ul"><li id="ar">${AR}</li><li>First English item</li><li>Second English item</li></ul>`;
     runRTLFix(document);
     expect($('#ar').style.listStylePosition).toBe('inside');
-    $('#ul').insertAdjacentHTML('beforeend', `<li>${AR2} ${AR} ${AR2}</li>`);
+    $('#ul').insertAdjacentHTML('beforeend', `<li>${AR2}</li><li>${AR}</li>`);
     runRTLFix(document);
     expect(isRTL($('#ul'))).toBe(true);
     expect($('#ar').style.listStylePosition).toBe('');
@@ -204,5 +206,43 @@ describe('lists (bullets and numbers on the right)', () => {
     runRTLFix(document);
     expect($('#ul').getAttribute('dir')).toBe('ltr');
     expect(isRTL($('#p'))).toBe(true);
+  });
+});
+
+describe('AI Studio answer with source links (real page markup)', () => {
+  const fixture = readFileSync(join(__dirname, 'fixtures/aistudio-sources-list.html'), 'utf8');
+
+  it('flips the numbered list, every nested list and the item that is mostly a link', () => {
+    document.body.innerHTML = fixture;
+    runRTLFix(document);
+    for (const id of ['sources', 'sub1', 'sub2', 'sub3', 'link-p']) expect(isRTL($(`#${id}`)), id).toBe(true);
+    expect(isRTL(document.body)).toBe(false);
+  });
+  it('works the same when the answer streams in item by item', () => {
+    document.body.innerHTML = '<div id="answer"></div>';
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = fixture;
+    const ol = wrapper.querySelector('ol')!;
+    const items = [...ol.querySelectorAll(':scope > ms-cmark-node > li')];
+    items.forEach((li) => li.remove());
+    $('#answer').append(ol);
+    for (const li of items) {
+      ol.firstElementChild!.append(li);
+      runRTLFix(document);
+    }
+    for (const id of ['sources', 'sub1', 'sub2', 'sub3', 'link-p']) expect(isRTL($(`#${id}`)), id).toBe(true);
+  });
+
+  it('does not count web addresses as English words', () => {
+    expect(isMostlyArabic(`${AR}: https://example.com/a/very/long/english/looking/path?with=lots&of=letters`)).toBe(true);
+    expect(isMostlyArabic('See www.example.com for the full English documentation, سلام')).toBe(false);
+  });
+
+  it('judges a list by its items, so one long English item does not outvote the rest', () => {
+    document.body.innerHTML = `
+      <ol id="ol"><li><p>${AR}</p></li><li><p>${AR2}</p></li>
+      <li><p>A rather long English sentence that has many more letters than the Arabic items above</p></li></ol>`;
+    runRTLFix(document);
+    expect(isRTL($('#ol'))).toBe(true);
   });
 });
