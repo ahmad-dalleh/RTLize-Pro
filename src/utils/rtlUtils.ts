@@ -147,12 +147,66 @@ export const applyLTR = (element: HTMLElement): void => {
   element.style.textAlign = 'left';
 };
 
+const LIST_TAGS = new Set(['UL', 'OL', 'MENU']);
+const LIST_SELECTOR = 'ul, ol, menu';
+
+/** Set on list items whose bullet we moved inside the item (see `runRTLFix`). */
+const MARKER_INSIDE_ATTR = 'data-rtlfree-marker';
+
+/** True when the page author did not set `dir` and the user did not force the area to LTR. */
+const canFlip = (el: Element): boolean =>
+  !(el.hasAttribute('dir') && el.getAttribute(RTL_MARKER) !== 'rtl') && !el.closest(`[${RTL_MARKER}="ltr"]`);
+
+const isRTLList = (list: Element | null): boolean =>
+  Boolean(list && (list.getAttribute(RTL_MARKER) === 'rtl' || list.getAttribute('dir')?.toLowerCase() === 'rtl'));
+
 /**
- * Flips every Arabic block under `root`. Returns the containers that are RTL
- * after the run (including ones flipped by an earlier run).
+ * Bullets and numbers are drawn on the side the list (<ul>/<ol>) starts on, and
+ * the list's indent is on that side too. Flipping only the text inside an item
+ * leaves them on the left, so every mostly-Arabic list that holds a flipped
+ * block is flipped as well. Nested lists are checked one by one, so an Arabic
+ * list inside an English one (or the other way round) keeps its own side.
+ */
+export const findRTLLists = (blocks: Element[], root: Element | Document = document): HTMLElement[] => {
+  const scope = resolveRoot(root);
+  const lists = new Set<HTMLElement>();
+  const checked = new Set<Element>();
+  for (const block of blocks) {
+    for (let curr: Element | null = block; curr; curr = curr.parentElement) {
+      if (PAGE_ROOTS.has(curr.tagName.toUpperCase())) break;
+      if (LIST_TAGS.has(curr.tagName.toUpperCase()) && !checked.has(curr)) {
+        checked.add(curr);
+        if (canFlip(curr) && isMostlyArabic(curr.textContent ?? '')) lists.add(curr as HTMLElement);
+      }
+      if (curr === scope) break;
+    }
+  }
+  return [...lists];
+};
+
+/**
+ * Flips every Arabic block under `root`, and the lists around them. Returns the
+ * elements that are RTL after the run (including ones flipped by an earlier run).
  */
 export const runRTLFix = (root: Element | Document = document): HTMLElement[] => {
   const containers = findRTLContainers(root);
+  const lists = findRTLLists(containers, root);
   containers.forEach(applyRTL);
-  return containers;
+  for (const list of lists) {
+    applyRTL(list);
+    // The list is RTL now, so bullets moved inside an item earlier can go back outside.
+    list.querySelectorAll<HTMLElement>(`:scope > li[${MARKER_INSIDE_ATTR}]`).forEach((li) => {
+      li.style.removeProperty('list-style-position');
+      li.removeAttribute(MARKER_INSIDE_ATTR);
+    });
+  }
+  // An Arabic item in a list that stays left-to-right: its bullet would end up
+  // outside the list on the right, so draw it inside the item, next to the text.
+  for (const block of containers) {
+    if (block.tagName.toUpperCase() !== 'LI' || block.hasAttribute(MARKER_INSIDE_ATTR)) continue;
+    if (isRTLList(block.parentElement?.closest(LIST_SELECTOR) ?? null)) continue;
+    block.style.listStylePosition = 'inside';
+    block.setAttribute(MARKER_INSIDE_ATTR, 'inside');
+  }
+  return [...containers, ...lists];
 };

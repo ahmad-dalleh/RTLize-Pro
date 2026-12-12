@@ -84,8 +84,10 @@ describe('runRTLFix', () => {
   it('handles Arabic in table cells and list items separately', () => {
     document.body.innerHTML = `
       <table><tr><td id="c1">${AR}</td><td id="c2">Price</td></tr></table>
-      <ul><li id="l1">${AR2}</li><li id="l2">Item</li></ul>`;
-    expect(runRTLFix(document)).toEqual([$('#c1'), $('#l1')]);
+      <ul id="ul"><li id="l1">${AR2}</li><li id="l2">Item</li></ul>`;
+    // The list is mostly Arabic, so it is flipped too (bullets on the right).
+    expect(runRTLFix(document)).toEqual([$('#c1'), $('#l1'), $('#ul')]);
+    expect(isRTL($('#l2'))).toBe(false);
   });
 });
 
@@ -117,5 +119,90 @@ describe('LTR overrides', () => {
     expect(runRTLFix(document)).toEqual([$('#outer')]);
     expect(isRTL($('#inner'))).toBe(false);
     expect($('#ltr').getAttribute('dir')).toBe('ltr');
+  });
+});
+
+describe('lists (bullets and numbers on the right)', () => {
+  it('flips a ul/ol whose items hold Arabic paragraphs (AI Studio markup)', () => {
+    document.body.innerHTML = `
+      <h3 id="h">١. ${AR}</h3>
+      <ul id="ul"><li id="li1"><p id="p1"><strong>${AR}:</strong> ${AR2}</p></li><li><p>${AR2}</p></li></ul>
+      <ol id="ol"><li><p>${AR}</p></li><li><p>${AR2}</p></li></ol>`;
+    runRTLFix(document);
+    expect(isRTL($('#ul'))).toBe(true);
+    expect(isRTL($('#ol'))).toBe(true);
+    expect(isRTL($('#p1'))).toBe(true);
+    expect(isRTL($('#h'))).toBe(true);
+    expect(isRTL(document.body)).toBe(false);
+  });
+
+  it('flips a list whose items hold Arabic text directly', () => {
+    document.body.innerHTML = `<ol id="ol"><li id="a">${AR}</li><li>${AR2}</li></ol>`;
+    runRTLFix(document);
+    expect(isRTL($('#ol'))).toBe(true);
+    expect(isRTL($('#a'))).toBe(true);
+    expect($('#a').style.listStylePosition).toBe('');
+  });
+
+  it('flips nested Arabic lists, each on its own', () => {
+    document.body.innerHTML = `
+      <ul id="outer"><li><p>${AR}</p>
+        <ul id="inner"><li><p>${AR2}</p></li></ul>
+      </li></ul>`;
+    runRTLFix(document);
+    expect(isRTL($('#outer'))).toBe(true);
+    expect(isRTL($('#inner'))).toBe(true);
+  });
+
+  it('keeps an English outer list LTR around a nested Arabic list', () => {
+    document.body.innerHTML = `
+      <ul id="outer"><li><p>Introduction to the topic and a long English explanation here</p>
+        <ul id="inner"><li><p>${AR}</p></li></ul>
+      </li><li><p>Another English item with plenty of words in it</p></li></ul>`;
+    runRTLFix(document);
+    expect(isRTL($('#outer'))).toBe(false);
+    expect(isRTL($('#inner'))).toBe(true);
+  });
+
+  it('flips a mostly-Arabic list that has one English item', () => {
+    document.body.innerHTML = `<ul id="ul"><li>${AR}</li><li>${AR2}</li><li id="en">Docs</li></ul>`;
+    runRTLFix(document);
+    expect(isRTL($('#ul'))).toBe(true);
+    expect($('#en').hasAttribute('dir')).toBe(false);
+  });
+
+  it('keeps an English list LTR and draws the bullet of its one Arabic item inside it', () => {
+    document.body.innerHTML = `
+      <ul id="ul"><li>First English item here</li><li id="ar">${AR}</li><li>Third English item here</li></ul>`;
+    runRTLFix(document);
+    expect(isRTL($('#ul'))).toBe(false);
+    expect(isRTL($('#ar'))).toBe(true);
+    expect($('#ar').style.listStylePosition).toBe('inside');
+  });
+
+  it('moves the bullet back outside once the whole list turns Arabic', () => {
+    document.body.innerHTML = `<ul id="ul"><li id="ar">${AR}</li><li>An English item with many many words</li></ul>`;
+    runRTLFix(document);
+    expect($('#ar').style.listStylePosition).toBe('inside');
+    $('#ul').insertAdjacentHTML('beforeend', `<li>${AR2} ${AR} ${AR2}</li>`);
+    runRTLFix(document);
+    expect(isRTL($('#ul'))).toBe(true);
+    expect($('#ar').style.listStylePosition).toBe('');
+  });
+
+  it('leaves English-only lists on the same page alone', () => {
+    document.body.innerHTML = `
+      <ul id="ar"><li>${AR}</li></ul>
+      <ul id="en"><li>Plain English item</li></ul>`;
+    runRTLFix(document);
+    expect(isRTL($('#ar'))).toBe(true);
+    expect($('#en').hasAttribute('dir')).toBe(false);
+  });
+
+  it('respects a list direction set by the page or the user', () => {
+    document.body.innerHTML = `<ul id="ul" dir="ltr"><li><p id="p">${AR}</p></li></ul>`;
+    runRTLFix(document);
+    expect($('#ul').getAttribute('dir')).toBe('ltr');
+    expect(isRTL($('#p'))).toBe(true);
   });
 });
