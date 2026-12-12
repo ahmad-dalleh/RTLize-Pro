@@ -1,0 +1,92 @@
+{
+  "extName": {
+    "message": "RTLize Pro – تصحيح اتجاه النص العربي",
+    "description": "Extension name shown in Chrome and the Web Store."
+  },
+  "extShortName": {
+    "message": "RTLize Pro",
+    "description": "Short name."
+  },
+  "extDescription": {
+    "message": "يصحّح اتجاه النص العربي والفارسي والأردو في أي موقع، ويقلب فقط الفقرات التي تحتاج ذلك، مع خطوط عربية جميلة.",
+    "description": "Store description, 132 characters at most."
+  },
+  "actionTitle": {
+    "message": "RTLize Pro",
+    "description": "Toolbar button tooltip."
+  },
+  "logoAlt": {
+    "message": "شعار RTLize Pro"
+  },
+  "detectingSite": {
+    "message": "جارٍ التعرّف على الموقع…"
+  },
+  "cannotRun": {
+    "message": "لا تعمل الإضافة في هذه الصفحة"
+  },
+  "scopeSite": {
+    "message": "الموقع كاملاً"
+  },
+  "scopePage": {
+    "message": "هذه الصفحة فقط"
+  },
+  "enableAutoFix": {
+    "message": "تفعيل التصحيح التلقائي"
+  },
+  "disableAutoFix": {
+    "message": "إيقاف التصحيح التلقائي"
+  },
+  "selectRtl": {
+    "message": "اختيار عنصر (من اليمين لليسار)"
+  },
+  "selectAnotherRtl": {
+    "message": "اختيار عنصر آخر (من اليمين لليسار)"
+  },
+  "selectLtr": {
+    "message": "اختيار عنصر (من اليسار لليمين)"
+  },
+  "selectAnotherLtr": {
+    "message": "اختيار عنصر آخر (من اليسار لليمين)"
+  },
+  "selectLtrNeedsAutoFix": {
+    "message": "فعّل التصحيح التلقائي أولاً لتتمكّن من اختيار عناصر من اليسار لليمين"
+  },
+  "selectLtrTitle": {
+    "message": "اختر عنصراً ليصبح محتواه من اليسار لليمين"
+  },
+  "elementsFixed": {
+    "message": "عدد العناصر المعدّلة: $COUNT$",
+    "description": "Badge with the number of manually fixed elements.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "removeManualEdits": {
+    "message": "إزالة كل التعديلات اليدوية"
+  },
+  "textOptions": {
+    "message": "خيارات النص العربي"
+  },
+  "enableFontChange": {
+    "message": "تفعيل تغيير الخط"
+  },
+  "disableFontChange": {
+    "message": "إيقاف تغيير الخط"
+  },
+  "fontLabel": {
+    "message": "الخط العربي"
+  },
+  "fontDefault": {
+    "message": "الخط الافتراضي",
+    "description": "First entry of the font list."
+  },
+  "fontSizeLabel": {
+    "message": "حجم الخط العربي"
+  },
+  "manualHint": {
+    "message": "الاختيار اليدوي يتيح فرض الاتجاه من اليمين لليسار، أو من اليسار لليمين عند تفعيل التصحيح التلقائي."
+  }
+}

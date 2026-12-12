@@ -1,6 +1,10 @@
 # RTLize Pro
 
+**[اقرأ هذا الملف بالعربية ← README.ar.md](README.ar.md)**
+
 RTLize Pro is a Chrome extension (Manifest V3) that makes Arabic, Persian and Urdu text readable on sites that don't handle right-to-left scripts. It finds blocks of Arabic-script text and switches just those blocks to right-to-left, leaving the rest of the page layout alone. It can also swap the font used for Arabic-script text. Everything is turned on per site or per page from the extension's popup.
+
+The popup is in English and Arabic. Chrome picks the language from the browser's language setting, and the Arabic popup is laid out right-to-left.
 
 The repository also has a small React demo page where you can paste HTML and watch the same logic run on it.
 
@@ -69,10 +73,14 @@ When it flips something, it logs `RTLize Pro: N Arabic block(s) set to RTL` in t
 | `extension/content.js` | Generated bundle of the two files above. Do not edit by hand. |
 | `extension/popup.html`, `extension/popup.js` | The toolbar popup. |
 | `extension/background.js` | Service worker that downloads Google Fonts stylesheets. It only fetches `https://fonts.googleapis.com/css2?` URLs. |
-| `extension/manifest.json` | Chrome extension manifest. |
+| `extension/manifest.json` | Chrome extension manifest. Its name and description come from `_locales`. |
+| `extension/_locales/en`, `extension/_locales/ar` | English and Arabic text for the popup and the store name and description (`chrome.i18n`). |
 | `extension/src/snippet.ts` | Source of the demo's copyable console snippet. |
 | `src/generated/snippet.js` | Generated bundle of the snippet. Do not edit by hand. |
 | `scripts/build-extension.mjs` | esbuild script that produces both generated bundles. |
+| `scripts/package-extension.mjs` | Builds the Chrome Web Store zip into `release/`. |
+| `store/` | Store listing texts (English and Arabic), permission justifications and store images. |
+| `PRIVACY.md` | Privacy policy (English and Arabic), linked from the store listing. |
 | `src/App.tsx` | Demo page (React, Vite, Tailwind). |
 | `tests/` | Vitest tests. |
 
@@ -91,6 +99,7 @@ npm install
 | `npm run lint` | Type-checks the project with `tsc`. |
 | `npm run dev` | Starts the demo page at http://localhost:3000. |
 | `npm run build` | Rebuilds the extension, then builds the demo page into `dist/`. |
+| `npm run package:extension` | Rebuilds the extension and writes `release/rtlize-pro-<version>.zip`, ready to upload to the Chrome Web Store. |
 
 After you change `rtlUtils.ts`, `content.ts` or `snippet.ts`, run `npm run build:extension` and commit the regenerated files. `npm test` fails if a committed bundle is out of date, so the extension can't silently drift from the source.
 
@@ -100,6 +109,18 @@ The tests cover:
 - `contentScript.test.ts`: the content script with a mocked `chrome` API: nothing happens when a site is off, auto-fix, manual RTL and LTR picks, the element picker, and the Arabic font.
 - `scriptRanges.test.ts`: Arabic, Persian and Urdu characters are detected, and Hebrew and other scripts are not.
 - `extensionBundle.test.ts`: both generated bundles match a fresh build.
+- `extensionLocales.test.ts`: English and Arabic have the same messages, every message the popup and manifest use exists, store length limits, and the store zip.
+
+## Translations
+
+Popup text lives in `extension/_locales/<language>/messages.json`. To change a label, edit both `en` and `ar`. In `popup.html`, an element with `data-i18n="key"` gets its text from that key (`data-i18n-title` and `data-i18n-alt` set the tooltip and image text). In `popup.js`, use `msg('key')`. The tests fail if a key is missing from either language.
+
+## Publishing to the Chrome Web Store
+
+1. Raise `version` in `extension/manifest.json` (every upload needs a higher version).
+2. Run `npm run package:extension`.
+3. Upload `release/rtlize-pro-<version>.zip` in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
+4. Fill in the listing from [`store/LISTING.md`](store/LISTING.md) and use the privacy policy link it gives.
 
 ## Demo page
 

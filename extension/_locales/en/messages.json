@@ -1,0 +1,92 @@
+{
+  "extName": {
+    "message": "RTLize Pro – Fix Arabic Text Direction",
+    "description": "Extension name shown in Chrome and the Web Store."
+  },
+  "extShortName": {
+    "message": "RTLize Pro",
+    "description": "Short name."
+  },
+  "extDescription": {
+    "message": "Fixes the direction of Arabic, Persian and Urdu text on any site, flipping only the blocks that need it. Adds Arabic fonts too.",
+    "description": "Store description, 132 characters at most."
+  },
+  "actionTitle": {
+    "message": "RTLize Pro",
+    "description": "Toolbar button tooltip."
+  },
+  "logoAlt": {
+    "message": "RTLize Pro logo"
+  },
+  "detectingSite": {
+    "message": "Detecting site…"
+  },
+  "cannotRun": {
+    "message": "Cannot run on this page"
+  },
+  "scopeSite": {
+    "message": "Entire Site"
+  },
+  "scopePage": {
+    "message": "This Page Only"
+  },
+  "enableAutoFix": {
+    "message": "Enable Auto-Fix"
+  },
+  "disableAutoFix": {
+    "message": "Disable Auto-Fix"
+  },
+  "selectRtl": {
+    "message": "Select Element (RTL)"
+  },
+  "selectAnotherRtl": {
+    "message": "Select Another Element (RTL)"
+  },
+  "selectLtr": {
+    "message": "Select Element (LTR)"
+  },
+  "selectAnotherLtr": {
+    "message": "Select Another Element (LTR)"
+  },
+  "selectLtrNeedsAutoFix": {
+    "message": "Enable Auto-Fix first to select LTR elements"
+  },
+  "selectLtrTitle": {
+    "message": "Select an element to align its contents Left-to-Right (LTR)"
+  },
+  "elementsFixed": {
+    "message": "$COUNT$ Elements Fixed",
+    "description": "Badge with the number of manually fixed elements.",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "3"
+      }
+    }
+  },
+  "removeManualEdits": {
+    "message": "Remove All Manual Edits"
+  },
+  "textOptions": {
+    "message": "Arabic Text Options"
+  },
+  "enableFontChange": {
+    "message": "Enable Font Change"
+  },
+  "disableFontChange": {
+    "message": "Disable Font Change"
+  },
+  "fontLabel": {
+    "message": "Arabic Font"
+  },
+  "fontDefault": {
+    "message": "System Default",
+    "description": "First entry of the font list."
+  },
+  "fontSizeLabel": {
+    "message": "Arabic Font Size"
+  },
+  "manualHint": {
+    "message": "Manual selection allows forcing RTL, or forcing LTR when Auto-Fix is enabled."
+  }
+}

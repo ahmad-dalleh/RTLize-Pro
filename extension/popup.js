@@ -1,11 +1,32 @@
 // Logic for the extension popup
+
+// Text comes from _locales/<lang>/messages.json via chrome.i18n, so the popup
+// follows the browser's language (Arabic gets a right-to-left layout).
+const msg = (key, subs) => chrome.i18n.getMessage(key, subs) || key;
+
+function localizePopup() {
+  const uiLang = chrome.i18n.getUILanguage ? chrome.i18n.getUILanguage() : 'en';
+  document.documentElement.lang = uiLang.split('-')[0];
+  document.documentElement.dir = chrome.i18n.getMessage('@@bidi_dir') || 'ltr';
+  document.title = msg('actionTitle');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = msg(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-title]').forEach((el) => {
+    el.title = msg(el.dataset.i18nTitle);
+  });
+  document.querySelectorAll('[data-i18n-alt]').forEach((el) => {
+    el.alt = msg(el.dataset.i18nAlt);
+  });
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
+  localizePopup();
   const toggleBtn = document.getElementById('toggle-btn');
   const selectBtn = document.getElementById('select-btn');
   const selectLtrBtn = document.getElementById('select-ltr-btn');
   const clearBtn = document.getElementById('clear-btn');
   const manualStatus = document.getElementById('manual-status');
-  const selectorCount = document.getElementById('selector-count');
   const domainDisplay = document.getElementById('domain-display');
   const scopeSiteBtn = document.getElementById('scope-site');
   const scopePageBtn = document.getElementById('scope-page');
@@ -16,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
     
     if (!tab || !tab.url || tab.url.startsWith('chrome://')) {
-      domainDisplay.textContent = "Cannot run on this page";
+      domainDisplay.textContent = msg('cannotRun');
       toggleBtn.disabled = true;
       selectBtn.disabled = true;
       if (selectLtrBtn) selectLtrBtn.disabled = true;
@@ -136,7 +157,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let selectedFont = 'default';
 
     const FONTS_LIST = [
-      { value: 'default', text: 'الافتراضي - System Default', fontName: 'inherit' },
+      { value: 'default', text: msg('fontDefault'), fontName: 'inherit' },
       { value: 'Cairo', text: 'القاهرة (Cairo) - Modern Sans-Serif / خط حديث', fontName: 'Cairo' },
       { value: 'Amiri', text: 'أميري (Amiri) - Classic Serif / خط كلاسيكي بزوائد', fontName: 'Amiri' },
       { value: 'Tajawal', text: 'تجول (Tajawal) - Clean Sans / خط مبسط نظيف', fontName: 'Tajawal' },
@@ -170,6 +191,20 @@ document.addEventListener('DOMContentLoaded', async () => {
       { value: 'Cairo Play', text: 'كاييرو بلاي (Cairo Play) - Playful Display / خط كاييرو مرح للعناوين', fontName: 'Cairo Play' },
       { value: 'Zain', text: 'زين (Zain) - Elegant Slim Sans-Serif / خط زين نحيف أنيق', fontName: 'Zain' }
     ];
+
+    // Each entry's text is "Arabic name (Latin name) - English note / Arabic note".
+    // Show only the part that matches the popup's language.
+    const isArabicUi = document.documentElement.lang === 'ar';
+    FONTS_LIST.forEach((font) => {
+      if (font.value === 'default') return;
+      const dash = font.text.indexOf(' - ');
+      const slash = font.text.lastIndexOf(' / ');
+      if (dash < 0 || slash < dash) return;
+      const arName = font.text.slice(0, dash);
+      const enNote = font.text.slice(dash + 3, slash);
+      const arNote = font.text.slice(slash + 3);
+      font.text = isArabicUi ? `${arName} – ${arNote}` : `${font.value} – ${enNote}`;
+    });
 
     const buildGoogleFontUrl = (fontQuery) => {
       if (!fontQuery || fontQuery === 'default') return null;
@@ -221,7 +256,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (fontFamilyGroup) fontFamilyGroup.style.opacity = '1';
           if (fontSizeGroup) fontSizeGroup.style.opacity = '1';
           
-          fontToggleBtn.textContent = 'Disable Font Change';
+          fontToggleBtn.textContent = msg('disableFontChange');
           fontToggleBtn.className = 'btn-disable';
         } else {
           customTrigger.style.pointerEvents = 'none';
@@ -230,7 +265,7 @@ document.addEventListener('DOMContentLoaded', async () => {
           if (fontFamilyGroup) fontFamilyGroup.style.opacity = '0.5';
           if (fontSizeGroup) fontSizeGroup.style.opacity = '0.5';
           
-          fontToggleBtn.textContent = 'Enable Font Change';
+          fontToggleBtn.textContent = msg('enableFontChange');
           fontToggleBtn.className = 'btn-enable';
         }
       };
@@ -377,18 +412,18 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function updateUI(isAuto, rtlCount = 0, ltrCount = 0) {
     if (isAuto) {
-      toggleBtn.textContent = 'Disable Auto-Fix';
+      toggleBtn.textContent = msg('disableAutoFix');
       toggleBtn.className = 'btn-disable';
       if (selectLtrBtn) {
         selectLtrBtn.disabled = false;
-        selectLtrBtn.title = 'Select an element to align its contents Left-to-Right (LTR)';
+        selectLtrBtn.title = msg('selectLtrTitle');
       }
     } else {
-      toggleBtn.textContent = 'Enable Auto-Fix';
+      toggleBtn.textContent = msg('enableAutoFix');
       toggleBtn.className = 'btn-enable';
       if (selectLtrBtn) {
         selectLtrBtn.disabled = true;
-        selectLtrBtn.title = 'Enable Auto-Fix first to select LTR elements';
+        selectLtrBtn.title = msg('selectLtrNeedsAutoFix');
       }
     }
     
@@ -396,11 +431,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hasManual = totalCount > 0;
     manualStatus.style.display = hasManual ? 'inline-block' : 'none';
     clearBtn.style.display = hasManual ? 'flex' : 'none';
-    selectorCount.textContent = totalCount;
+    manualStatus.textContent = msg('elementsFixed', [String(totalCount)]);
     
-    selectBtn.textContent = rtlCount > 0 ? 'Select Another Element (RTL)' : 'Select Element (RTL)';
+    selectBtn.textContent = msg(rtlCount > 0 ? 'selectAnotherRtl' : 'selectRtl');
     if (selectLtrBtn) {
-      selectLtrBtn.textContent = ltrCount > 0 ? 'Select Another Element (LTR)' : 'Select Element (LTR)';
+      selectLtrBtn.textContent = msg(ltrCount > 0 ? 'selectAnotherLtr' : 'selectLtr');
     }
   }
 });
