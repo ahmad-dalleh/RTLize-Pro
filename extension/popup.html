@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html>
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400..700&display=swap" rel="stylesheet">
   <style>
+    html { overflow-x: hidden; }
     body {
       width: 320px;
       padding: 16px;
@@ -13,6 +14,25 @@
       background: #f8fafc;
       color: #1e293b;
       margin: 0;
+    }
+    /* Arabic UI: Arabic letters must stay joined, so no letter spacing. */
+    html[dir="rtl"] body, html[dir="rtl"] button, html[dir="rtl"] h1, html[dir="rtl"] .settings-title {
+      letter-spacing: normal;
+    }
+    html[lang="ar"] body {
+      font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", "Noto Naskh Arabic", sans-serif;
+    }
+    html[lang="ar"] .scope-btn { font-size: 11px; }
+    h1 { direction: ltr; }
+    /* The font list is written right-to-left; in the English popup show it left-to-right. */
+    html[dir="ltr"] .custom-select-trigger,
+    html[dir="ltr"] .custom-select-option {
+      direction: ltr;
+      text-align: left;
+    }
+    html[dir="ltr"] .custom-select-arrow {
+      margin-left: auto;
+      margin-right: 0;
     }
     .container {
       display: flex;
@@ -28,7 +48,7 @@
     .logo {
       width: 32px;
       height: 32px;
-      margin-right: 4px;
+      margin-inline-end: 4px;
     }
     h1 {
       font-size: 14px;
@@ -209,7 +229,7 @@
       font-weight: bold;
       color: #2563eb;
       min-width: 30px;
-      text-align: right;
+      text-align: end;
     }
     
     /* Custom Dropdown Styling */
@@ -314,45 +334,43 @@
 <body>
   <div class="container">
     <div class="header">
-      <img src="icon48.png" class="logo" alt="Logo">
+      <img src="icon48.png" class="logo" alt="Logo" data-i18n-alt="logoAlt">
       <h1>RTLize Pro</h1>
     </div>
     
-    <div id="domain-display" class="domain">Detecting site...</div>
+    <div id="domain-display" class="domain" data-i18n="detectingSite">Detecting site…</div>
     
     <div class="status-card">
       <div class="scope-selector">
-        <button id="scope-site" class="scope-btn active">Entire Site</button>
-        <button id="scope-page" class="scope-btn">This Page Only</button>
+        <button id="scope-site" class="scope-btn active" data-i18n="scopeSite">Entire Site</button>
+        <button id="scope-page" class="scope-btn" data-i18n="scopePage">This Page Only</button>
       </div>
 
-      <button id="toggle-btn" class="btn-enable">Enable Auto-Fix</button>
+      <button id="toggle-btn" class="btn-enable" data-i18n="enableAutoFix">Enable Auto-Fix</button>
       
       <div class="manual-info" id="manual-info">
-        <button id="select-btn" class="btn-select">Select Element (RTL)</button>
-        <button id="select-ltr-btn" class="btn-select" disabled title="Enable Auto-Fix first to select LTR elements">Select Element (LTR)</button>
-        <div id="manual-status" style="display:none;" class="active-badge">
-          <span id="selector-count">0</span> Elements Fixed
-        </div>
-        <button id="clear-btn" class="btn-clear" style="display:none;">Remove All Manual Edits</button>
+        <button id="select-btn" class="btn-select" data-i18n="selectRtl">Select Element (RTL)</button>
+        <button id="select-ltr-btn" class="btn-select" disabled title="Enable Auto-Fix first to select LTR elements" data-i18n="selectLtr" data-i18n-title="selectLtrNeedsAutoFix">Select Element (LTR)</button>
+        <div id="manual-status" style="display:none;" class="active-badge">0 Elements Fixed</div>
+        <button id="clear-btn" class="btn-clear" style="display:none;" data-i18n="removeManualEdits">Remove All Manual Edits</button>
       </div>
     </div>
 
     <div class="status-card">
-      <div class="settings-title" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 8px;">Arabic Text Options</div>
+      <div class="settings-title" style="border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin-bottom: 8px;" data-i18n="textOptions">Arabic Text Options</div>
       
       <div class="scope-selector" style="margin-bottom: 8px;">
-        <button id="font-scope-site" class="scope-btn active">Entire Site</button>
-        <button id="font-scope-page" class="scope-btn">This Page Only</button>
+        <button id="font-scope-site" class="scope-btn active" data-i18n="scopeSite">Entire Site</button>
+        <button id="font-scope-page" class="scope-btn" data-i18n="scopePage">This Page Only</button>
       </div>
 
-      <button id="font-toggle-btn" class="btn-enable" style="margin-bottom: 8px;">Enable Font Change</button>
+      <button id="font-toggle-btn" class="btn-enable" style="margin-bottom: 8px;" data-i18n="enableFontChange">Enable Font Change</button>
       
       <div class="form-group" id="font-family-group">
-        <label class="form-label" for="custom-font-select-trigger">Arabic Font / الخط العربي</label>
+        <label class="form-label" for="custom-font-select-trigger" data-i18n="fontLabel">Arabic Font</label>
         <div class="custom-select-container" id="custom-font-select-container">
           <div class="custom-select-trigger" id="custom-font-select-trigger" tabindex="0">
-            <span id="custom-font-select-value">الافتراضي - System Default</span>
+            <span id="custom-font-select-value" data-i18n="fontDefault">System Default</span>
             <span class="custom-select-arrow">▼</span>
           </div>
           <div class="custom-select-options" id="custom-font-select-options"></div>
@@ -361,7 +379,7 @@
 
       <div class="form-group" id="font-size-group" style="margin-top: 4px;">
         <div class="form-label">
-          <span>Arabic Font Size</span>
+          <span data-i18n="fontSizeLabel">Arabic Font Size</span>
           <span id="size-display" class="size-value">100%</span>
         </div>
         <div class="slider-container">
@@ -370,9 +388,7 @@
       </div>
     </div>
 
-    <div class="hint italic">
-      Manual selection allows forcing RTL, or forcing LTR when Auto-Fix is enabled.
-    </div>
+    <div class="hint italic" data-i18n="manualHint">Manual selection allows forcing RTL, or forcing LTR when Auto-Fix is enabled.</div>
   </div>
   <script src="popup.js"></script>
 </body>
