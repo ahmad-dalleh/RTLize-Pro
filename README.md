@@ -1,20 +1,36 @@
 # RTLize Pro
 
-RTLize Pro is a Chrome extension (Manifest V3) that makes Arabic, Persian and Urdu text readable on sites that don't handle right-to-left scripts. It finds blocks of Arabic-script text on any page and switches just those blocks to right-to-left, leaving the rest of the page layout alone.
+RTLize Pro is a Chrome extension (Manifest V3) that makes Arabic, Persian and Urdu text readable on sites that don't handle right-to-left scripts. It finds blocks of Arabic-script text and switches just those blocks to right-to-left, leaving the rest of the page layout alone. It can also swap the font used for Arabic-script text. Everything is turned on per site or per page from the extension's popup.
 
 The repository also has a small React demo page where you can paste HTML and watch the same logic run on it.
 
 ## What it does
 
-On every page, the content script:
+### The popup
+
+Click the RTLize Pro icon in Chrome's toolbar. Each setting applies to the **Entire Site** or to **This Page Only**, depending on the scope you pick at the top.
+
+- **Enable Auto-Fix** flips Arabic-script blocks automatically, as described below.
+- **Select Element (RTL)** lets you click any element on the page to force it right-to-left. The choice is saved and re-applied on your next visit.
+- **Select Element (LTR)** (available once auto-fix is on) lets you click an element to keep it left-to-right. Auto-fix never flips anything inside it.
+- **Remove All Manual Edits** clears your RTL and LTR picks for the current scope.
+- **Enable Font Change** swaps the font used for Arabic-script characters only, using one of 32 Google Fonts (or the system default), and lets you scale its size from 70% to 180%. Latin text keeps the page's own font.
+
+Turning a setting on or off reloads the tab. On sites where nothing is turned on, the extension does nothing and doesn't watch the page.
+
+When font change is on, the font stylesheet is downloaded from Google Fonts (`fonts.googleapis.com` and `fonts.gstatic.com`). Nothing else leaves your browser. Settings are stored in `chrome.storage.local`.
+
+### Auto-fix
+
+When auto-fix is on for a page, the content script:
 
 1. Walks the page's text and finds text nodes that contain Arabic-script characters. Text inside `<script>`, `<style>`, `<noscript>`, `<template>` and `<svg>` is ignored.
 2. For each one, finds the nearest block-level container (a `<p>`, `<li>`, `<div>`, `<td>` and so on). It never goes up to `<html>` or `<body>`, so the whole page is never flipped.
 3. Flips that block only if its text is mostly Arabic script, meaning there are at least as many Arabic-script letters as Latin letters. An English paragraph that quotes one Arabic word stays left-to-right.
-4. Skips blocks where the page author already set a `dir` attribute.
+4. Skips blocks where the page author already set a `dir` attribute, and blocks inside an element you set to LTR.
 5. Sets `dir="rtl"`, `direction: rtl` and `text-align: right` on the block and marks it with `data-rtlfree="rtl"` so it isn't processed twice.
 
-It runs once when the page has loaded, then watches the page with a `MutationObserver` and re-runs one second after content stops changing, so text loaded later by Ajax or single-page apps is picked up too.
+It runs once when the page has loaded, then watches the page with a `MutationObserver` and re-runs half a second after content stops changing (and at least every two seconds on pages that never stop changing), so text loaded later by Ajax or single-page apps is picked up too.
 
 ### Which scripts are detected
 
@@ -40,7 +56,7 @@ There is no Chrome Web Store listing yet, so load it unpacked:
 3. Turn on **Developer mode**.
 4. Click **Load unpacked** and select the `extension/` folder.
 
-`extension/content.js` is committed, so you don't need to build anything to install it. The extension runs on all sites automatically. It has no popup or settings, and there is no way to turn it off for a single site yet. Disable it from `chrome://extensions` if you need to.
+`extension/content.js` is committed, so you don't need to build anything to install it. Nothing happens on a site until you turn something on in the popup.
 
 When it flips something, it logs `RTLize Pro: N Arabic block(s) set to RTL` in the page's DevTools console.
 
@@ -49,10 +65,14 @@ When it flips something, it logs `RTLize Pro: N Arabic block(s) set to RTL` in t
 | Path | What it is |
 | --- | --- |
 | `src/utils/rtlUtils.ts` | All detection and flipping logic. The single source of truth. |
-| `extension/src/content.ts` | Content script entry: runs the fix on load and on page changes. |
+| `extension/src/content.ts` | Content script source: per-site settings, auto-fix, the element picker and the Arabic font. |
 | `extension/content.js` | Generated bundle of the two files above. Do not edit by hand. |
+| `extension/popup.html`, `extension/popup.js` | The toolbar popup. |
+| `extension/background.js` | Service worker that downloads Google Fonts stylesheets. It only fetches `https://fonts.googleapis.com/css2?` URLs. |
 | `extension/manifest.json` | Chrome extension manifest. |
-| `scripts/build-extension.mjs` | esbuild script that produces `extension/content.js`. |
+| `extension/src/snippet.ts` | Source of the demo's copyable console snippet. |
+| `src/generated/snippet.js` | Generated bundle of the snippet. Do not edit by hand. |
+| `scripts/build-extension.mjs` | esbuild script that produces both generated bundles. |
 | `src/App.tsx` | Demo page (React, Vite, Tailwind). |
 | `tests/` | Vitest tests. |
 
@@ -66,22 +86,23 @@ npm install
 
 | Command | What it does |
 | --- | --- |
-| `npm run build:extension` | Rebuilds `extension/content.js` from `src/utils/rtlUtils.ts` and `extension/src/content.ts`. |
+| `npm run build:extension` | Rebuilds `extension/content.js` and `src/generated/snippet.js` from their sources. |
 | `npm test` | Runs the Vitest tests. |
 | `npm run lint` | Type-checks the project with `tsc`. |
 | `npm run dev` | Starts the demo page at http://localhost:3000. |
 | `npm run build` | Rebuilds the extension, then builds the demo page into `dist/`. |
 
-After you change `rtlUtils.ts` or `content.ts`, run `npm run build:extension` and commit the regenerated `extension/content.js`. `npm test` fails if the committed bundle is out of date, so the extension can't silently drift from the source.
+After you change `rtlUtils.ts`, `content.ts` or `snippet.ts`, run `npm run build:extension` and commit the regenerated files. `npm test` fails if a committed bundle is out of date, so the extension can't silently drift from the source.
 
 The tests cover:
 
-- `rtlUtils.test.ts`: block selection, the mostly-Arabic rule, skipping author-set `dir`, ignored tags, and never flipping `<body>`.
+- `rtlUtils.test.ts`: block selection, the mostly-Arabic rule, skipping author-set `dir` and LTR areas, ignored tags, and never flipping `<body>`.
+- `contentScript.test.ts`: the content script with a mocked `chrome` API: nothing happens when a site is off, auto-fix, manual RTL and LTR picks, the element picker, and the Arabic font.
 - `scriptRanges.test.ts`: Arabic, Persian and Urdu characters are detected, and Hebrew and other scripts are not.
-- `extensionBundle.test.ts`: `extension/content.js` matches a fresh build.
+- `extensionBundle.test.ts`: both generated bundles match a fresh build.
 
 ## Demo page
 
-`npm run dev` opens a playground for the detection logic. Edit the HTML in the **Source Document** box, then press **Re-scan work area** to run the same `runRTLFix` the extension uses on the preview below it. The log shows how many blocks were flipped and which tags they were. The reset button restores the sample content, and the **Snippet** button copies the built `extension/content.js` to your clipboard so you can paste it into any page's DevTools console to try it without installing the extension.
+`npm run dev` opens a playground for the detection logic. Edit the HTML in the **Source Document** box, then press **Re-scan work area** to run the same `runRTLFix` the extension uses on the preview below it. The log shows how many blocks were flipped and which tags they were. The reset button restores the sample content, and the **Snippet** button copies `src/generated/snippet.js` (the same auto-fix logic, without the extension parts) to your clipboard so you can paste it into any page's DevTools console to try it without installing the extension.
 
 The demo page does not need an API key.

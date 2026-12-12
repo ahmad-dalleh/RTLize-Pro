@@ -1,107 +1,158 @@
 /**
- * Utility functions for detecting and fixing RTL text alignment.
+ * Core RTL detection and fixing logic.
+ *
+ * This file is the single source of truth: the demo app imports it directly,
+ * and `npm run build:extension` bundles it into `extension/content.js`.
+ *
+ * Instead of flipping the nearest common ancestor of every Arabic text node
+ * (which on a real page is often <body>, flipping the whole layout), each
+ * Arabic text node flips only its own nearest block-level container, and only
+ * when that block is mostly Arabic.
  */
 
 /**
- * Regex to detect Arabic Unicode range.
+ * Arabic-script ranges, covering Arabic, Persian and Urdu (Hebrew is deliberately excluded):
+ * - U+0600-06FF  Arabic (incl. most Persian/Urdu letters such as pe, che, gaf, tteh, ddal, bari ye)
+ * - U+0750-077F  Arabic Supplement
+ * - U+0870-089F  Arabic Extended-B
+ * - U+08A0-08FF  Arabic Extended-A
+ * - U+FB50-FDFF  Arabic Presentation Forms-A, minus the U+FDD0-FDEF non-characters
+ * - U+FE70-FEFC  Arabic Presentation Forms-B, excluding U+FEFF (the BOM)
  */
-export const ARABIC_REGEX = /[\u0600-\u06FF]/;
+const ARABIC_CHARS = '\u0600-\u06FF\u0750-\u077F\u0870-\u089F\u08A0-\u08FF\uFB50-\uFDCF\uFDF0-\uFDFF\uFE70-\uFEFC';
+
+/** Regex to detect Arabic-script characters (Arabic, Persian, Urdu). */
+export const ARABIC_REGEX = new RegExp(`[${ARABIC_CHARS}]`);
+
+const ARABIC_LETTERS_GLOBAL = new RegExp(`[${ARABIC_CHARS}]`, 'g');
+const LATIN_LETTERS_GLOBAL = /[A-Za-zÀ-ɏ]/g;
+
+/** Marker attribute set on every element this tool flips. */
+export const RTL_MARKER = 'data-rtlfree';
+
+/** Elements whose text is never rendered as page content. */
+const IGNORED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'SVG']);
+
+/** Containers that are never flipped, because flipping them flips the whole page. */
+const PAGE_ROOTS = new Set(['HTML', 'BODY', 'HEAD']);
+
+/** Used when computed styles are unavailable (e.g. detached nodes). */
+const BLOCK_TAGS = new Set([
+  'ADDRESS', 'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DETAILS', 'DIALOG', 'DIV', 'DL', 'DT',
+  'FIELDSET', 'FIGCAPTION', 'FIGURE', 'FOOTER', 'FORM', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+  'HEADER', 'HGROUP', 'LI', 'MAIN', 'NAV', 'OL', 'P', 'PRE', 'SECTION', 'SUMMARY', 'TABLE',
+  'TD', 'TH', 'UL', 'BODY', 'HTML',
+]);
+
+/** Checks if a string contains Arabic characters. */
+export const hasArabic = (text: string): boolean => ARABIC_REGEX.test(text);
 
 /**
- * Checks if a string contains Arabic characters.
+ * True when Arabic letters are at least as common as Latin letters, so a mostly
+ * English paragraph that quotes one Arabic word keeps its direction.
  */
-export const hasArabic = (text: string): boolean => {
-  return ARABIC_REGEX.test(text);
+export const isMostlyArabic = (text: string): boolean => {
+  const arabic = text.match(ARABIC_LETTERS_GLOBAL)?.length ?? 0;
+  if (arabic === 0) return false;
+  const latin = text.match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
+  return arabic >= latin;
 };
 
-/**
- * Finds all elements that contain Arabic text nodes.
- */
-export const findArabicElements = (root: HTMLElement | Document = document): HTMLElement[] => {
-  const arabicElements: HTMLElement[] = [];
-  const walker = document.createTreeWalker(
-    root instanceof Document ? root.body : root,
-    NodeFilter.SHOW_TEXT,
-    null
-  );
+/** True for elements laid out as blocks (anything that is not inline-level). */
+export const isBlockElement = (el: Element): boolean => {
+  const view = el.ownerDocument?.defaultView;
+  const display = view && el.isConnected ? view.getComputedStyle(el).display : '';
+  if (display) {
+    return !display.startsWith('inline') && display !== 'contents' && display !== 'none';
+  }
+  return BLOCK_TAGS.has(el.tagName.toUpperCase());
+};
 
-  let node;
+const resolveRoot = (root: Element | Document): Element | null =>
+  root.nodeType === 9 ? (root as Document).body : (root as Element);
+
+const isIgnored = (el: Element | null, stopAt: Element): boolean => {
+  for (let curr = el; curr; curr = curr.parentElement) {
+    if (IGNORED_TAGS.has(curr.tagName.toUpperCase())) return true;
+    if (curr === stopAt) break;
+  }
+  return false;
+};
+
+/** Finds all elements that directly contain Arabic text nodes. */
+export const findArabicElements = (root: Element | Document = document): HTMLElement[] => {
+  const scope = resolveRoot(root);
+  if (!scope) return [];
+  const found = new Set<HTMLElement>();
+  const walker = scope.ownerDocument!.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
   while ((node = walker.nextNode())) {
-    if (node.textContent && hasArabic(node.textContent)) {
-      const parent = node.parentElement;
-      if (parent && !arabicElements.includes(parent)) {
-        arabicElements.push(parent);
-      }
+    const parent = node.parentElement;
+    if (parent && node.textContent && hasArabic(node.textContent) && !isIgnored(parent, scope)) {
+      found.add(parent);
     }
   }
-  return arabicElements;
+  return [...found];
 };
 
 /**
- * Finds the nearest common ancestor of a list of elements.
+ * Returns the nearest block-level ancestor (or the element itself), never going
+ * above `root` and never returning <html>, <head> or <body>.
  */
-export const findCommonAncestor = (elements: HTMLElement[]): HTMLElement | null => {
-  if (elements.length === 0) return null;
-  if (elements.length === 1) return elements[0];
-
-  const getParents = (el: HTMLElement): HTMLElement[] => {
-    const parents: HTMLElement[] = [];
-    let curr: HTMLElement | null = el;
-    while (curr) {
-      parents.push(curr);
-      curr = curr.parentElement;
-    }
-    return parents;
-  };
-
-  const parentsList = elements.map(getParents);
-  let common: HTMLElement | null = null;
-  
-  // Start with the parents of the first element
-  const firstElParents = parentsList[0];
-  
-  for (const parent of firstElParents) {
-    const isCommon = parentsList.every(list => list.includes(parent));
-    if (isCommon) {
-      common = parent;
-      break;
-    }
+export const findBlockContainer = (el: Element, root?: Element | null): HTMLElement | null => {
+  for (let curr: Element | null = el; curr; curr = curr.parentElement) {
+    if (PAGE_ROOTS.has(curr.tagName.toUpperCase())) return null;
+    if (isBlockElement(curr)) return curr as HTMLElement;
+    if (curr === root) return null;
   }
-
-  return common;
+  return null;
 };
 
 /**
- * Applies the RTL attributes and styles to an element.
+ * Finds the block containers that should be flipped: one per Arabic text
+ * location, deduplicated, skipping blocks that are mostly non-Arabic, blocks
+ * whose author already set an explicit `dir`, and blocks inside an element the
+ * user forced to LTR (see `applyLTR`).
  */
-export const applyRTL = (element: HTMLElement) => {
+export const findRTLContainers = (root: Element | Document = document): HTMLElement[] => {
+  const scope = resolveRoot(root);
+  const containers = new Set<HTMLElement>();
+  for (const el of findArabicElements(root)) {
+    const block = findBlockContainer(el, scope);
+    if (!block || containers.has(block)) continue;
+    if (block.hasAttribute('dir') && block.getAttribute(RTL_MARKER) !== 'rtl') continue;
+    // Never flip anything inside an area the user explicitly set to LTR.
+    if (block.closest(`[${RTL_MARKER}="ltr"]`)) continue;
+    if (!isMostlyArabic(block.textContent ?? '')) continue;
+    containers.add(block);
+  }
+  return [...containers];
+};
+
+/** Applies the RTL attributes and styles to an element. Returns false if already applied. */
+export const applyRTL = (element: HTMLElement): boolean => {
+  if (element.getAttribute(RTL_MARKER) === 'rtl') return false;
   element.setAttribute('dir', 'rtl');
-  element.setAttribute('data-rtlfree', 'rtl');
+  element.setAttribute(RTL_MARKER, 'rtl');
   element.style.direction = 'rtl';
   element.style.textAlign = 'right';
+  return true;
 };
 
-/**
- * Applies LTR attributes and styles to an element.
- */
-export const applyLTR = (element: HTMLElement) => {
+/** Forces an element (and the blocks inside it) to stay left-to-right. */
+export const applyLTR = (element: HTMLElement): void => {
   element.setAttribute('dir', 'ltr');
-  element.setAttribute('data-rtlfree', 'ltr');
+  element.setAttribute(RTL_MARKER, 'ltr');
   element.style.direction = 'ltr';
   element.style.textAlign = 'left';
 };
 
 /**
- * The core script logic as a single function.
+ * Flips every Arabic block under `root`. Returns the containers that are RTL
+ * after the run (including ones flipped by an earlier run).
  */
-export const runRTLFix = (root: HTMLElement | Document = document) => {
-  const elements = findArabicElements(root);
-  if (elements.length === 0) return null;
-  
-  const parent = findCommonAncestor(elements);
-  if (parent) {
-    applyRTL(parent);
-    return parent;
-  }
-  return null;
+export const runRTLFix = (root: Element | Document = document): HTMLElement[] => {
+  const containers = findRTLContainers(root);
+  containers.forEach(applyRTL);
+  return containers;
 };
