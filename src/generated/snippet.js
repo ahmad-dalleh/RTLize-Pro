@@ -113,10 +113,45 @@
     element.style.textAlign = "right";
     return true;
   };
+  var LIST_TAGS = /* @__PURE__ */ new Set(["UL", "OL", "MENU"]);
+  var LIST_SELECTOR = "ul, ol, menu";
+  var MARKER_INSIDE_ATTR = "data-rtlfree-marker";
+  var canFlip = (el) => !(el.hasAttribute("dir") && el.getAttribute(RTL_MARKER) !== "rtl") && !el.closest(`[${RTL_MARKER}="ltr"]`);
+  var isRTLList = (list) => Boolean(list && (list.getAttribute(RTL_MARKER) === "rtl" || list.getAttribute("dir")?.toLowerCase() === "rtl"));
+  var findRTLLists = (blocks, root = document) => {
+    const scope = resolveRoot(root);
+    const lists = /* @__PURE__ */ new Set();
+    const checked = /* @__PURE__ */ new Set();
+    for (const block of blocks) {
+      for (let curr = block; curr; curr = curr.parentElement) {
+        if (PAGE_ROOTS.has(curr.tagName.toUpperCase())) break;
+        if (LIST_TAGS.has(curr.tagName.toUpperCase()) && !checked.has(curr)) {
+          checked.add(curr);
+          if (canFlip(curr) && isMostlyArabic(curr.textContent ?? "")) lists.add(curr);
+        }
+        if (curr === scope) break;
+      }
+    }
+    return [...lists];
+  };
   var runRTLFix = (root = document) => {
     const containers = findRTLContainers(root);
+    const lists = findRTLLists(containers, root);
     containers.forEach(applyRTL);
-    return containers;
+    for (const list of lists) {
+      applyRTL(list);
+      list.querySelectorAll(`:scope > li[${MARKER_INSIDE_ATTR}]`).forEach((li) => {
+        li.style.removeProperty("list-style-position");
+        li.removeAttribute(MARKER_INSIDE_ATTR);
+      });
+    }
+    for (const block of containers) {
+      if (block.tagName.toUpperCase() !== "LI" || block.hasAttribute(MARKER_INSIDE_ATTR)) continue;
+      if (isRTLList(block.parentElement?.closest(LIST_SELECTOR) ?? null)) continue;
+      block.style.listStylePosition = "inside";
+      block.setAttribute(MARKER_INSIDE_ATTR, "inside");
+    }
+    return [...containers, ...lists];
   };
 
   // extension/src/snippet.ts
