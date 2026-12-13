@@ -7,6 +7,7 @@ import {
   findBlockContainer,
   findRTLContainers,
   isMostlyArabic,
+  proseText,
   runRTLFix,
 } from '../src/utils/rtlUtils';
 
@@ -244,5 +245,40 @@ describe('AI Studio answer with source links (real page markup)', () => {
       <li><p>A rather long English sentence that has many more letters than the Arabic items above</p></li></ol>`;
     runRTLFix(document);
     expect(isRTL($('#ol'))).toBe(true);
+  });
+});
+
+describe('numbered list whose items start with inline code (AI Studio, real page markup)', () => {
+  const fixture = readFileSync(join(__dirname, 'fixtures/aistudio-numbered-codes.html'), 'utf8');
+
+  it('puts the numbers on the right and flips every item title', () => {
+    document.body.innerHTML = fixture;
+    runRTLFix(document);
+    expect(isRTL($('#mutations'))).toBe(true);
+    for (const n of [1, 2, 3, 4, 5]) {
+      expect(isRTL($(`#m${n}-title`)), `m${n}-title`).toBe(true);
+      expect(isRTL($(`#m${n}-sub`)), `m${n}-sub`).toBe(true);
+    }
+    expect(isRTL($('#answer'))).toBe(false);
+    expect(isRTL(document.body)).toBe(false);
+  });
+
+  it('does not count inline code as English words', () => {
+    document.body.innerHTML = `<p id="p"><code>FBXW7 R465C</code> (بنسبة 26.4%)</p>`;
+    expect(proseText($('#p'))).toBe(' (بنسبة 26.4%)');
+    runRTLFix(document);
+    expect(isRTL($('#p'))).toBe(true);
+  });
+
+  it('still keeps an English code block left-to-right even with an Arabic comment', () => {
+    document.body.innerHTML = `<pre id="pre"><code>const total = items.reduce((a, b) => a + b, 0); // المجموع</code></pre>`;
+    runRTLFix(document);
+    expect(isRTL($('#pre'))).toBe(false);
+  });
+
+  it('keeps an English sentence with inline code left-to-right', () => {
+    document.body.innerHTML = `<p id="p">Run <code>npm install</code> to install everything, then سلام</p>`;
+    runRTLFix(document);
+    expect(isRTL($('#p'))).toBe(false);
   });
 });

@@ -35,6 +35,18 @@ const HAS_LATIN = /[A-Za-zÀ-ɏ]/;
 const URL_GLOBAL = /(?:https?:\/\/|www\.)\S+/gi;
 const withoutUrls = (text: string): string => text.replace(URL_GLOBAL, ' ');
 
+/**
+ * Inline code (gene names, variable names, commands) is not prose: an Arabic
+ * sentence that quotes `FBXW7 R465C` is still Arabic. Code blocks (<pre>) are
+ * judged normally, so a block of English code never flips.
+ */
+// AI Studio draws inline code as <span class="inline-code">, not <code>.
+const INLINE_CODE_SELECTOR = 'code, kbd, samp, var, tt, .inline-code';
+const isInlineCode = (el: Element): boolean => {
+  const code = el.closest(INLINE_CODE_SELECTOR);
+  return Boolean(code && !code.closest('pre'));
+};
+
 /** Marker attribute set on every element this tool flips. */
 export const RTL_MARKER = 'data-rtlfree';
 
@@ -88,6 +100,19 @@ const isIgnored = (el: Element | null, stopAt: Element): boolean => {
   return false;
 };
 
+/** The text of `el` that counts when judging its language: no inline code, scripts or styles. */
+export const proseText = (el: Element): string => {
+  let text = '';
+  const walker = el.ownerDocument!.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode())) {
+    const parent = node.parentElement;
+    if (!parent || isIgnored(parent, el) || isInlineCode(parent)) continue;
+    text += node.textContent ?? '';
+  }
+  return text;
+};
+
 /** Finds all elements that directly contain Arabic text nodes. */
 export const findArabicElements = (root: Element | Document = document): HTMLElement[] => {
   const scope = resolveRoot(root);
@@ -132,7 +157,7 @@ export const findRTLContainers = (root: Element | Document = document): HTMLElem
     if (block.hasAttribute('dir') && block.getAttribute(RTL_MARKER) !== 'rtl') continue;
     // Never flip anything inside an area the user explicitly set to LTR.
     if (block.closest(`[${RTL_MARKER}="ltr"]`)) continue;
-    if (!isMostlyArabic(block.textContent ?? '')) continue;
+    if (!isMostlyArabic(proseText(block))) continue;
     containers.add(block);
   }
   return [...containers];
@@ -185,7 +210,7 @@ export const isMostlyArabicList = (list: Element): boolean => {
   let node: Node | null;
   while ((node = walker.nextNode())) {
     const parent = node.parentElement;
-    if (!parent || isIgnored(parent, list) || parent.closest(LIST_SELECTOR) !== list) continue;
+    if (!parent || isIgnored(parent, list) || isInlineCode(parent) || parent.closest(LIST_SELECTOR) !== list) continue;
     const item = parent.closest('li');
     if (item && texts.has(item)) texts.set(item, texts.get(item) + (node.textContent ?? ''));
   }

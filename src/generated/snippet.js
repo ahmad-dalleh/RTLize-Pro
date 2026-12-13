@@ -8,6 +8,11 @@
   var HAS_LATIN = /[A-Za-zÀ-ɏ]/;
   var URL_GLOBAL = /(?:https?:\/\/|www\.)\S+/gi;
   var withoutUrls = (text) => text.replace(URL_GLOBAL, " ");
+  var INLINE_CODE_SELECTOR = "code, kbd, samp, var, tt, .inline-code";
+  var isInlineCode = (el) => {
+    const code = el.closest(INLINE_CODE_SELECTOR);
+    return Boolean(code && !code.closest("pre"));
+  };
   var RTL_MARKER = "data-rtlfree";
   var IGNORED_TAGS = /* @__PURE__ */ new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "SVG"]);
   var PAGE_ROOTS = /* @__PURE__ */ new Set(["HTML", "BODY", "HEAD"]);
@@ -73,6 +78,17 @@
     }
     return false;
   };
+  var proseText = (el) => {
+    let text = "";
+    const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node;
+    while (node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || isIgnored(parent, el) || isInlineCode(parent)) continue;
+      text += node.textContent ?? "";
+    }
+    return text;
+  };
   var findArabicElements = (root = document) => {
     const scope = resolveRoot(root);
     if (!scope) return [];
@@ -103,7 +119,7 @@
       if (!block || containers.has(block)) continue;
       if (block.hasAttribute("dir") && block.getAttribute(RTL_MARKER) !== "rtl") continue;
       if (block.closest(`[${RTL_MARKER}="ltr"]`)) continue;
-      if (!isMostlyArabic(block.textContent ?? "")) continue;
+      if (!isMostlyArabic(proseText(block))) continue;
       containers.add(block);
     }
     return [...containers];
@@ -129,7 +145,7 @@
     let node;
     while (node = walker.nextNode()) {
       const parent = node.parentElement;
-      if (!parent || isIgnored(parent, list) || parent.closest(LIST_SELECTOR) !== list) continue;
+      if (!parent || isIgnored(parent, list) || isInlineCode(parent) || parent.closest(LIST_SELECTOR) !== list) continue;
       const item = parent.closest("li");
       if (item && texts.has(item)) texts.set(item, texts.get(item) + (node.textContent ?? ""));
     }
