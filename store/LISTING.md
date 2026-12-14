@@ -23,7 +23,7 @@ Features
 • Auto-Fix: flips Arabic-script paragraphs, list items and table cells automatically, including text that loads later.
 • Per site or per page: turn it on for a whole site, or only for one page.
 • Manual picks: click any element to force it right-to-left, or keep an element left-to-right.
-• Arabic fonts: choose one of 44 Arabic Google Fonts (Cairo, Amiri, Tajawal, Noto Naskh, Vazirmatn, Noto Nastaliq Urdu and more), each shown in its own style, for Arabic letters only, and adjust the size from 70% to 180%. English text keeps the page's own font.
+• Arabic fonts: pick from dozens of fonts for Arabic, Persian and Urdu, each previewed in its own style. The font applies to Arabic letters only, and you can set the size from 70% to 180%. English text keeps the page's own font.
 • Arabic interface by default, with a one-click switch to English.
 
 Privacy
@@ -43,7 +43,7 @@ RTLize Pro يجعل النص العربي والفارسي والأردو مقر
 • التصحيح التلقائي: يقلب اتجاه الفقرات والقوائم وخلايا الجداول المكتوبة بالحروف العربية تلقائياً، حتى النص الذي يظهر لاحقاً.
 • لكل موقع أو لكل صفحة: فعّلها للموقع كاملاً أو لصفحة واحدة فقط.
 • الاختيار اليدوي: انقر على أي عنصر لتجعله من اليمين لليسار، أو لتبقيه من اليسار لليمين.
-• خطوط عربية: اختر من 44 خطاً عربياً من Google Fonts (القاهرة، أميري، تجوّل، نوتو نسخ، وزيرمتن، نوتو نستعليق وغيرها)، يظهر كل منها بشكله الحقيقي، للحروف العربية فقط، وغيّر الحجم من 70% إلى 180%. النص الإنجليزي يبقى بخط الموقع نفسه.
+• خطوط عربية: اختر من عشرات الخطوط المناسبة للعربية والفارسية والأردو، ويظهر كل خط بشكله الحقيقي. يُطبَّق الخط على الحروف العربية فقط، ويمكنك تغيير الحجم من 70% إلى 180%. النص الإنجليزي يبقى بخط الموقع نفسه.
 • واجهة بالعربية افتراضياً، مع زر للتحويل إلى الإنجليزية.
 
 الخصوصية
