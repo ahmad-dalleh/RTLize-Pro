@@ -32,9 +32,10 @@ describe('extension translations', () => {
   it('fits Chrome Web Store limits', () => {
     expect(manifest.default_locale).toBe('en');
     expect(manifest.version).toMatch(/^\d+(\.\d+){0,3}$/);
+    // Opera's validator rejects a __MSG_...__ short_name, so it stays literal (12 chars at most).
+    expect(manifest.short_name).toBe('RTLize Pro');
     for (const lang of ['en', 'ar']) {
       expect(locales[lang].extName.message.length).toBeLessThanOrEqual(75);
-      expect(locales[lang].extShortName.message.length).toBeLessThanOrEqual(12);
       expect(locales[lang].extDescription.message.length).toBeLessThanOrEqual(132);
     }
   });

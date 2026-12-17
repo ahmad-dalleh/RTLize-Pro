@@ -3,10 +3,6 @@
     "message": "RTLize Pro – Fix Arabic Text Direction",
     "description": "Extension name shown in Chrome and the Web Store."
   },
-  "extShortName": {
-    "message": "RTLize Pro",
-    "description": "Short name."
-  },
   "extDescription": {
     "message": "Fixes the direction of Arabic, Persian and Urdu text on any site, flipping only the blocks that need it. Adds Arabic fonts too.",
     "description": "Store description, 132 characters at most."

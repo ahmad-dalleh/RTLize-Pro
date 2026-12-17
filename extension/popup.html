@@ -2,6 +2,7 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
     html { overflow-x: hidden; }
     body {
@@ -363,6 +364,43 @@
       background: #eff6ff;
       color: #1d4ed8;
       font-weight: 600;
+    }
+    /* Phones and tablets (Edge/Firefox for Android open the popup as a full-width sheet):
+       fill the width and use finger-sized text and buttons. Desktop popups have a
+       mouse (hover + fine pointer), so none of this applies there. */
+    @media (hover: none) and (pointer: coarse) {
+      html body {
+        width: auto;
+        min-width: 320px;
+        box-sizing: border-box;
+        padding: 20px;
+        font-size: 15px;
+      }
+      html .container { max-width: 600px; margin: 0 auto; gap: 16px; }
+      html .logo { width: 40px; height: 40px; }
+      html h1 { font-size: 18px; }
+      html .lang-btn { font-size: 14px; padding: 8px 16px; }
+      html .domain { font-size: 13px; padding: 8px 10px; }
+      html .status-card { padding: 16px; gap: 12px; border-radius: 12px; }
+      html button { font-size: 15px; padding: 14px; min-height: 48px; border-radius: 10px; }
+      html .scope-selector { padding: 4px; border-radius: 10px; }
+      html .scope-btn, html[lang="ar"] .scope-btn { font-size: 14px; padding: 10px; min-height: 42px; border-radius: 8px; }
+      html .btn-clear { font-size: 13px; padding: 10px; min-height: 42px; }
+      html .active-badge { font-size: 13px; padding: 4px 12px; }
+      html .settings-title { font-size: 14px; }
+      html .form-label { font-size: 14px; }
+      html .custom-select-trigger { font-size: 16px; padding: 12px 14px; min-height: 48px; border-radius: 10px; }
+      html .custom-select-arrow { font-size: 12px; }
+      html .custom-select-options { max-height: 320px; }
+      html .custom-select-container.open { margin-bottom: 330px; }
+      html .custom-select-option { padding: 12px 14px; }
+      html .custom-select-option .font-name { font-size: 18px; }
+      html .custom-select-option .font-latin { font-size: 15px; }
+      html .custom-select-option .font-note { font-size: 12px; }
+      html .slider { height: 6px; margin: 14px 0; }
+      html .slider::-webkit-slider-thumb { width: 26px; height: 26px; }
+      html .size-value { font-size: 14px; min-width: 44px; }
+      html .hint { font-size: 13px; }
     }
   </style>
 </head>
