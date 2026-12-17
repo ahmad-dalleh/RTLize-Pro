@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { createZip, listExtensionFiles } from '../scripts/package-extension.mjs';
+import { GECKO_ID, createZip, firefoxManifest, listExtensionFiles } from '../scripts/package-extension.mjs';
 import { inflateRawSync } from 'node:zlib';
 
 type Messages = Record<string, { message: string; placeholders?: Record<string, unknown> }>;
@@ -62,5 +62,16 @@ describe('store zip', () => {
     const body = zip.subarray(30 + nameLen, 30 + nameLen + size);
     expect(zip.subarray(30, 30 + nameLen).toString()).toBe('_locales/ar/x.txt');
     expect(inflateRawSync(body).equals(data)).toBe(true);
+  });
+
+  it('makes a Firefox manifest with background scripts, an add-on ID and no data collection', () => {
+    const ff = firefoxManifest(manifest);
+    expect(ff.background).toEqual({ scripts: ['background.js'] });
+    expect(ff.browser_specific_settings.gecko.id).toBe(GECKO_ID);
+    expect(ff.browser_specific_settings.gecko.data_collection_permissions).toEqual({ required: ['none'] });
+    const { background: _b, browser_specific_settings: _g, ...ffRest } = ff;
+    const { background: _c, ...chromeRest } = manifest;
+    expect(ffRest).toEqual(chromeRest);
+    expect(manifest.background).toEqual({ service_worker: 'background.js' });
   });
 });
