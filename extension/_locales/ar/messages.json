@@ -3,10 +3,6 @@
     "message": "RTLize Pro – تصحيح اتجاه النص العربي",
     "description": "Extension name shown in Chrome and the Web Store."
   },
-  "extShortName": {
-    "message": "RTLize Pro",
-    "description": "Short name."
-  },
   "extDescription": {
     "message": "يصحّح اتجاه النص العربي والفارسي والأردو في أي موقع، ويقلب فقط الفقرات التي تحتاج ذلك، مع خطوط عربية جميلة.",
     "description": "Store description, 132 characters at most."

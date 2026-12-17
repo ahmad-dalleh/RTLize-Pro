@@ -79,7 +79,7 @@ When it flips something, it logs `RTLize Pro: N Arabic block(s) set to RTL` in t
 | `extension/src/snippet.ts` | Source of the demo's copyable console snippet. |
 | `src/generated/snippet.js` | Generated bundle of the snippet. Do not edit by hand. |
 | `scripts/build-extension.mjs` | esbuild script that produces both generated bundles. |
-| `scripts/package-extension.mjs` | Builds the Chrome Web Store zip into `release/`. |
+| `scripts/package-extension.mjs` | Builds the store zips (Chrome/Edge/Opera, Firefox, and the source zip Firefox reviewers ask for) into `release/`. |
 | `store/` | Store listing texts (English and Arabic), permission justifications and store images. |
 | `PRIVACY.md` | Privacy policy (English and Arabic), linked from the store listing. |
 | `src/App.tsx` | Demo page (React, Vite, Tailwind). |
@@ -100,7 +100,7 @@ npm install
 | `npm run lint` | Type-checks the project with `tsc`. |
 | `npm run dev` | Starts the demo page at http://localhost:3000. |
 | `npm run build` | Rebuilds the extension, then builds the demo page into `dist/`. |
-| `npm run package:extension` | Rebuilds the extension and writes `release/rtlize-pro-<version>.zip`, ready to upload to the Chrome Web Store. |
+| `npm run package:extension` | Rebuilds the extension and writes the store zips to `release/` (see [Publishing](#publishing-to-other-browser-stores)). |
 
 After you change `rtlUtils.ts`, `content.ts` or `snippet.ts`, run `npm run build:extension` and commit the regenerated files. `npm test` fails if a committed bundle is out of date, so the extension can't silently drift from the source.
 
@@ -122,6 +122,20 @@ Popup text lives in `extension/_locales/<language>/messages.json`. To change a l
 2. Run `npm run package:extension`.
 3. Upload `release/rtlize-pro-<version>.zip` in the [Chrome Web Store Developer Dashboard](https://chrome.google.com/webstore/devconsole).
 4. Fill in the listing from [`store/LISTING.md`](store/LISTING.md) and use the privacy policy link it gives.
+
+## Publishing to other browser stores
+
+`npm run package:extension` writes three files to `release/`:
+
+| File | Upload to |
+| --- | --- |
+| `rtlize-pro-<version>.zip` | Chrome Web Store, [Microsoft Edge Add-ons](https://partner.microsoft.com/dashboard/microsoftedge/overview), [Opera add-ons](https://addons.opera.com/developer/). Brave and Vivaldi install straight from the Chrome Web Store. |
+| `rtlize-pro-<version>-firefox.zip` | [Firefox Add-ons (AMO)](https://addons.mozilla.org/developers/). |
+| `rtlize-pro-<version>-source.zip` | AMO's "source code" step: `content.js` is bundled by esbuild, so reviewers need the source. |
+
+The Firefox zip has the same files with a different `manifest.json`: `background.scripts` instead of `background.service_worker` (Firefox has no extension service workers), and `browser_specific_settings.gecko` with the add-on ID and `data_collection_permissions: none`. Never change the add-on ID (`GECKO_ID` in `scripts/package-extension.mjs`) after the first upload.
+
+To rebuild the source zip for AMO reviewers: unzip it, then run `npm ci` and `npm run package:extension` (Node.js 20 or newer). `release/rtlize-pro-<version>-firefox.zip` is the result; its `content.js` matches the uploaded one.
 
 ## Demo page
 

@@ -56,7 +56,8 @@ RTLize Pro يجعل النص العربي والفارسي والأردو مقر
 
 | Field | File |
 | --- | --- |
-| Store icon (128×128) | `extension/icon128.png` |
+| Store icon (128×128, Chrome / Firefox / Opera) | `images/store-icon-128.png` |
+| Store logo (300×300, Edge) | `images/store-logo-300.png` |
 | Screenshot (1280×800), English listing | `images/screenshot-1-en-1280x800.png` |
 | Screenshot (1280×800), Arabic listing | `images/screenshot-1-ar-1280x800.png` |
 | Second screenshot (fonts), English | `images/screenshot-2-en-1280x800.png` |
