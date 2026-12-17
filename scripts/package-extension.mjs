@@ -1,10 +1,14 @@
-// Builds the zip file to upload to the Chrome Web Store.
+// Builds the zip files to upload to the browser stores.
 //   npm run package:extension
-// It rebuilds extension/content.js first (see package.json), then zips the
-// extension/ folder into release/rtlize-pro-<version>.zip. Source files that
-// Chrome doesn't need (extension/src/, icon.svg) are left out.
+// It rebuilds extension/content.js first (see package.json), then writes:
+//   release/rtlize-pro-<version>.zip          Chrome Web Store, Edge Add-ons, Opera add-ons
+//   release/rtlize-pro-<version>-firefox.zip  Firefox Add-ons (AMO): same files, Firefox manifest
+//   release/rtlize-pro-<version>-source.zip   source code AMO asks for, since content.js is bundled
+// Source files the browser doesn't need (extension/src/, icon.svg) are left out
+// of the extension zips.
 // Plain Node only (no `zip` command needed), so it works on Windows, macOS and Linux.
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deflateRawSync } from 'node:zlib';
@@ -92,14 +96,59 @@ export function createZip(entries) {
   return Buffer.concat([...locals, ...centrals, end]);
 }
 
+// Firefox add-on ID. Never change it after the first upload to AMO:
+// Firefox treats a new ID as a different add-on.
+export const GECKO_ID = 'rtlize-pro@ahmad-dalleh.github.io';
+
+// Firefox has no background service workers; it runs the same file as a
+// background script. It also needs an add-on ID and, for new add-ons, a
+// statement of what data is collected (none).
+export function firefoxManifest(manifest) {
+  const { background, ...rest } = manifest;
+  return {
+    ...rest,
+    background: { scripts: [background.service_worker] },
+    browser_specific_settings: {
+      gecko: {
+        id: GECKO_ID,
+        strict_min_version: '140.0',
+        data_collection_permissions: { required: ['none'] },
+      },
+      // Firefox for Android reads data_collection_permissions from 142 on.
+      gecko_android: { strict_min_version: '142.0' },
+    },
+  };
+}
+
+// Files for the source-code zip: everything tracked in git except store images.
+function listSourceFiles() {
+  return execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8' })
+    .split('\n')
+    .filter((f) => f && !f.startsWith('store/images/') && !f.startsWith('.github/'));
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const manifest = JSON.parse(readFileSync(join(EXTENSION_DIR, 'manifest.json'), 'utf8'));
+  const manifestText = readFileSync(join(EXTENSION_DIR, 'manifest.json'), 'utf8');
+  const manifest = JSON.parse(manifestText);
   const files = listExtensionFiles();
-  const zip = createZip(files.map((name) => ({ name, data: readFileSync(join(EXTENSION_DIR, name)) })));
+  const entries = files.map((name) => ({ name, data: readFileSync(join(EXTENSION_DIR, name)) }));
   const outDir = join(root, 'release');
   mkdirSync(outDir, { recursive: true });
-  const outFile = join(outDir, `rtlize-pro-${manifest.version}.zip`);
-  writeFileSync(outFile, zip);
+  const base = join(outDir, `rtlize-pro-${manifest.version}`);
+
+  writeFileSync(`${base}.zip`, createZip(entries));
+
+  const ffManifest = Buffer.from(JSON.stringify(firefoxManifest(manifest), null, 2) + '\n');
+  writeFileSync(
+    `${base}-firefox.zip`,
+    createZip(entries.map((e) => (e.name === 'manifest.json' ? { name: e.name, data: ffManifest } : e))),
+  );
+
+  const sources = listSourceFiles();
+  writeFileSync(`${base}-source.zip`, createZip(sources.map((name) => ({ name, data: readFileSync(join(root, name)) }))));
+
   console.log(`Packed ${files.length} files:\n  ${files.join('\n  ')}`);
-  console.log(`\nUpload this file to the Chrome Web Store:\n  ${relative(root, outFile)}`);
+  console.log(`\nChrome Web Store, Edge Add-ons, Opera add-ons: ${relative(root, base)}.zip`);
+  console.log(`Firefox Add-ons:                              ${relative(root, base)}-firefox.zip`);
+  console.log(`Source code for Firefox review (${sources.length} files): ${relative(root, base)}-source.zip`);
 }
