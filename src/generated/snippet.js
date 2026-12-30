@@ -56,11 +56,20 @@
     "HTML"
   ]);
   var hasArabic = (text) => ARABIC_REGEX.test(text);
+  var WORDS_GLOBAL = /\p{L}[\p{L}\p{M}'’\u200C]*/gu;
+  var isArabicWithLatinTerms = (text) => {
+    const words = text.match(WORDS_GLOBAL) ?? [];
+    if (words.length === 0 || !hasArabic(words[0])) return false;
+    const arabic = words.filter(hasArabic).length;
+    const latin = words.filter((word) => HAS_LATIN.test(word)).length;
+    return arabic >= 2 && arabic * 2 >= latin;
+  };
   var isMostlyArabic = (text) => {
     const arabic = text.match(ARABIC_LETTERS_GLOBAL)?.length ?? 0;
     if (arabic === 0) return false;
-    const latin = withoutUrls(text).match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
-    return arabic >= latin;
+    const prose = withoutUrls(text);
+    const latin = prose.match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
+    return arabic >= latin || isArabicWithLatinTerms(prose);
   };
   var isBlockElement = (el) => {
     const view = el.ownerDocument?.defaultView;

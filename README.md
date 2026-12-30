@@ -30,7 +30,7 @@ When auto-fix is on for a page, the content script:
 
 1. Walks the page's text and finds text nodes that contain Arabic-script characters. Text inside `<script>`, `<style>`, `<noscript>`, `<template>` and `<svg>` is ignored.
 2. For each one, finds the nearest block-level container (a `<p>`, `<li>`, `<div>`, `<td>` and so on). It never goes up to `<html>` or `<body>`, so the whole page is never flipped.
-3. Flips that block only if its text is mostly Arabic script, meaning there are at least as many Arabic-script letters as Latin letters. An English paragraph that quotes one Arabic word stays left-to-right.
+3. Flips that block only if its text is mostly Arabic script, meaning there are at least as many Arabic-script letters as Latin letters, or the text opens in Arabic and quotes long English terms (at least two Arabic words, and one for every two English words). An English paragraph that quotes one Arabic word stays left-to-right.
 4. Skips blocks where the page author already set a `dir` attribute, and blocks inside an element you set to LTR.
 5. Sets `dir="rtl"`, `direction: rtl` and `text-align: right` on the block and marks it with `data-rtlfree="rtl"` so it isn't processed twice.
 

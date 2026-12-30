@@ -67,17 +67,36 @@ const BLOCK_TAGS = new Set([
 /** Checks if a string contains Arabic characters. */
 export const hasArabic = (text: string): boolean => ARABIC_REGEX.test(text);
 
+/** Whole words (any script), keeping apostrophes and the Persian zero-width non-joiner inside a word. */
+const WORDS_GLOBAL = /\p{L}[\p{L}\p{M}'’\u200C]*/gu;
+
 /**
- * True when Arabic letters are at least as common as Latin letters, so a mostly
- * English paragraph that quotes one Arabic word keeps its direction.
+ * True for text that opens with an Arabic word and quotes long English terms:
+ * "ميزة الـ Hotwords / Context Biasing داخل TinyASR نفسه". English terms are long
+ * and Arabic words short, so counting letters alone would call it English. At
+ * least two Arabic words, and one for every two Latin words, are needed, so
+ * "سلام is the Arabic word for peace" stays English.
+ */
+const isArabicWithLatinTerms = (text: string): boolean => {
+  const words = text.match(WORDS_GLOBAL) ?? [];
+  if (words.length === 0 || !hasArabic(words[0])) return false;
+  const arabic = words.filter(hasArabic).length;
+  const latin = words.filter((word) => HAS_LATIN.test(word)).length;
+  return arabic >= 2 && arabic * 2 >= latin;
+};
+
+/**
+ * True when Arabic letters are at least as common as Latin letters, or when an
+ * Arabic sentence quotes long English terms. A mostly English paragraph that
+ * quotes an Arabic word keeps its direction.
  */
 export const isMostlyArabic = (text: string): boolean => {
   const arabic = text.match(ARABIC_LETTERS_GLOBAL)?.length ?? 0;
   if (arabic === 0) return false;
-  const latin = withoutUrls(text).match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
-  return arabic >= latin;
+  const prose = withoutUrls(text);
+  const latin = prose.match(LATIN_LETTERS_GLOBAL)?.length ?? 0;
+  return arabic >= latin || isArabicWithLatinTerms(prose);
 };
-
 
 /** True for elements laid out as blocks (anything that is not inline-level). */
 export const isBlockElement = (el: Element): boolean => {
