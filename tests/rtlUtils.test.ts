@@ -282,3 +282,27 @@ describe('numbered list whose items start with inline code (AI Studio, real page
     expect(isRTL($('#p'))).toBe(false);
   });
 });
+
+describe('Arabic heading with long English terms (AI Studio, real page markup)', () => {
+  const fixture = readFileSync(join(__dirname, 'fixtures/aistudio-english-terms-headings.html'), 'utf8');
+
+  it('flips all three numbered headings', () => {
+    document.body.innerHTML = fixture;
+    runRTLFix(document);
+    for (const id of ['h1', 'h2', 'h3']) expect(isRTL($(`#${id}`)), id).toBe(true);
+    expect(isRTL($('#answer'))).toBe(false);
+  });
+
+  it('accepts Arabic text that opens in Arabic and quotes longer English terms', () => {
+    expect(isMostlyArabic('1) ميزة الـ Hotwords / Context Biasing')).toBe(true);
+    expect(isMostlyArabic('شرح مبسط: Kubernetes Horizontal Autoscaling')).toBe(true);
+    expect(isMostlyArabic('استفاده از\u200Cآن Kubernetes Horizontal Autoscaling')).toBe(true);
+  });
+
+  it('keeps English text that opens with or quotes Arabic words left-to-right', () => {
+    expect(isMostlyArabic('سلام is the Arabic word for peace')).toBe(false);
+    expect(isMostlyArabic('السلام عليكم is a common greeting that means peace be upon you')).toBe(false);
+    expect(isMostlyArabic('Kubernetes Autoscaling: شرح مبسط')).toBe(false);
+    expect(isMostlyArabic('سلام، Kubernetes')).toBe(false);
+  });
+});
