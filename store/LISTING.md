@@ -81,6 +81,8 @@ Fix the reading direction (right-to-left) and font of Arabic, Persian and Urdu t
 | --- | --- |
 | `storage` | Saves the user's settings locally: which sites or pages have Auto-Fix or Font Change on, the elements they picked, and the chosen font and size. |
 | `activeTab` | Lets the popup read the current tab's address, so settings apply to that site or page, and send the element-picker command to that tab. |
+| `scripting` | After the extension updates, restarts its own content script (`content.js`) in tabs that are already open, so the user doesn't have to refresh them. No remote code is run. Not in the Firefox package. |
+| Host permission `<all_urls>` | Needed by `scripting` to restart the content script in open tabs, on the same sites the content script already runs on. Not in the Firefox package. |
 | Host permission `fonts.googleapis.com`, `fonts.gstatic.com` | Downloads the Arabic font the user chose from Google Fonts. The background script only fetches `https://fonts.googleapis.com/css2?` URLs. |
 | Content script on all sites (`<all_urls>`) | The user can turn the fix on for any site they visit. On sites where it isn't turned on, the script only reads the saved settings and does nothing else. |
 | Remote code | No. All JavaScript is inside the package. Only font files (CSS and font data, not code) are downloaded from Google Fonts. |

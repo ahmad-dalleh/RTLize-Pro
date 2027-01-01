@@ -133,7 +133,7 @@ Popup text lives in `extension/_locales/<language>/messages.json`. To change a l
 | `rtlize-pro-<version>-firefox.zip` | [Firefox Add-ons (AMO)](https://addons.mozilla.org/developers/). |
 | `rtlize-pro-<version>-source.zip` | AMO's "source code" step: `content.js` is bundled by esbuild, so reviewers need the source. |
 
-The Firefox zip has the same files with a different `manifest.json`: `background.scripts` instead of `background.service_worker` (Firefox has no extension service workers), and `browser_specific_settings.gecko` with the add-on ID and `data_collection_permissions: none`. Never change the add-on ID (`GECKO_ID` in `scripts/package-extension.mjs`) after the first upload.
+The Firefox zip has the same files with a different `manifest.json`: `background.scripts` instead of `background.service_worker` (Firefox has no extension service workers), and `browser_specific_settings.gecko` with the add-on ID and `data_collection_permissions: none`. It also leaves out `scripting` and `<all_urls>`, which the other browsers need to restart the extension in open tabs after an update. Never change the add-on ID (`GECKO_ID` in `scripts/package-extension.mjs`) after the first upload.
 
 To rebuild the source zip for AMO reviewers: unzip it, then run `npm ci` and `npm run package:extension` (Node.js 20 or newer). `release/rtlize-pro-<version>-firefox.zip` is the result; its `content.js` matches the uploaded one.
 

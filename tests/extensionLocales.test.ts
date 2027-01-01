@@ -72,7 +72,12 @@ describe('store zip', () => {
     expect(ff.browser_specific_settings.gecko.data_collection_permissions).toEqual({ required: ['none'] });
     const { background: _b, browser_specific_settings: _g, ...ffRest } = ff;
     const { background: _c, ...chromeRest } = manifest;
-    expect(ffRest).toEqual(chromeRest);
+    // Firefox restarts content scripts in open tabs itself, so it doesn't ask for these.
+    expect(ffRest).toEqual({
+      ...chromeRest,
+      permissions: ['storage', 'activeTab'],
+      host_permissions: ['https://fonts.googleapis.com/*', 'https://fonts.gstatic.com/*'],
+    });
     expect(manifest.background).toEqual({ service_worker: 'background.js' });
   });
 });

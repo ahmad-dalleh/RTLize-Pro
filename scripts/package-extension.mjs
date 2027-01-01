@@ -102,11 +102,14 @@ export const GECKO_ID = 'rtlize-pro@ahmad-dalleh.github.io';
 
 // Firefox has no background service workers; it runs the same file as a
 // background script. It also needs an add-on ID and, for new add-ons, a
-// statement of what data is collected (none).
+// statement of what data is collected (none). Firefox restarts content scripts
+// in open tabs by itself after an update, so the permissions for that are dropped.
 export function firefoxManifest(manifest) {
   const { background, ...rest } = manifest;
   return {
     ...rest,
+    permissions: rest.permissions.filter((p) => p !== 'scripting'),
+    host_permissions: rest.host_permissions.filter((h) => h !== '<all_urls>'),
     background: { scripts: [background.service_worker] },
     browser_specific_settings: {
       gecko: {
