@@ -10,7 +10,12 @@ const installChrome = (store: Store) => {
   const chromeMock = {
     runtime: {
       id: 'test-extension',
-      onMessage: { addListener: (fn: (msg: any) => void) => listeners.push(fn) },
+      onMessage: {
+        addListener: (fn: (msg: any) => void) => listeners.push(fn),
+        removeListener: (fn: (msg: any) => void) => {
+          if (listeners.includes(fn)) listeners.splice(listeners.indexOf(fn), 1);
+        },
+      },
       sendMessage: vi.fn(),
     },
     storage: {
@@ -30,7 +35,7 @@ const installChrome = (store: Store) => {
   (globalThis as any).chrome = chromeMock;
   // jsdom has no CSS.escape; ids in these tests need no escaping.
   (globalThis as any).CSS ??= { escape: (s: string) => s };
-  return { send: (msg: any) => listeners.forEach((fn) => fn(msg)), chromeMock };
+  return { listeners, send: (msg: any) => listeners.forEach((fn) => fn(msg)), chromeMock };
 };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -113,6 +118,27 @@ describe('content script', () => {
     expect(store.manualSelectors).toEqual({ [host()]: ['p#en'] });
     expect($('#en').getAttribute('dir')).toBe('rtl');
     expect($('#en').style.outline).toBe('');
+  });
+
+  it('keeps working when a chat app moves to an enabled page without a reload', async () => {
+    const start = window.location.pathname;
+    await loadContentScript({ enabledDomains: [`${host()}/prompts/1`] });
+    expect($('#ar').hasAttribute('dir')).toBe(false);
+    history.pushState({}, '', '/prompts/1');
+    document.body.insertAdjacentHTML('beforeend', `<p id="reply">${AR}</p>`);
+    await new Promise((r) => setTimeout(r, 700));
+    history.pushState({}, '', start);
+    expect($('#reply').getAttribute('dir')).toBe('rtl');
+  });
+
+  it('a second copy in the same page switches off the first one', async () => {
+    const first = await loadContentScript({ enabledDomains: [host()] });
+    expect(first.listeners).toHaveLength(1);
+    // Reload the module against the same chrome object, like background.js does.
+    vi.resetModules();
+    await import('../extension/src/content');
+    await flush();
+    expect(first.listeners).toHaveLength(1);
   });
 
   it('font change applies the Arabic font only to Arabic text, and only Google Fonts URLs are requested', async () => {

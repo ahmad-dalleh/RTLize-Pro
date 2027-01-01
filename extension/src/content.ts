@@ -51,7 +51,11 @@ const selectorsHere = (map: SelectorMap) => [
   ...(Array.isArray(map[pagePath()]) ? map[pagePath()] : []),
 ];
 
+/** True if any setting is for this site or for a page on it, not only for the page open now. */
+const usedOnThisSite = (keys: string[]) => keys.some((key) => key === domain() || key.startsWith(`${domain()}/`));
+
 // State shared by the run loop, the element picker and popup messages.
+let stopped = false;
 let fontEnabled = false;
 let fontsApplied = false;
 let currentArabicFont = 'default';
@@ -270,7 +274,7 @@ const run = () => {
   }
 
   chrome.storage.local.get(SETTING_KEYS, (result) => {
-    if (!contextValid()) return;
+    if (stopped || !contextValid()) return;
     const s = result as Partial<Settings>;
     const root = document.body || document.documentElement;
     if (!root) return;
@@ -302,12 +306,16 @@ const run = () => {
     // 4. Font for all Arabic text (only touches nodes not done on an earlier run).
     if (fontEnabled) applyFontFamilyToAllArabic(root);
 
-    // Nothing is on for this site: stop watching the page.
-    if (!autoEnabled && !fontEnabled && rtlSelectors.length === 0 && ltrSelectors.length === 0) {
-      stopObserver();
-    } else {
-      startObserver();
-    }
+    // Nothing is on for this site: stop watching the page. Settings for another page
+    // of the site count too, because chat apps move between pages without a reload.
+    const siteKeys = [
+      ...(s.enabledDomains ?? []),
+      ...(s.enabledFontDomains ?? []),
+      ...Object.keys(s.manualSelectors ?? {}),
+      ...Object.keys(s.manualLtrSelectors ?? {}),
+    ];
+    if (usedOnThisSite(siteKeys)) startObserver();
+    else stopObserver();
   });
 };
 
@@ -397,7 +405,7 @@ const startSelection = (targetKey: string, mode: 'rtl' | 'ltr') => {
 };
 
 // --- Messages from the popup ---
-chrome.runtime.onMessage.addListener((msg) => {
+const onPopupMessage = (msg: any) => {
   if (!contextValid()) return;
   if (msg.action === 'START_SELECTION') {
     startSelection(msg.targetKey, 'rtl');
@@ -406,7 +414,8 @@ chrome.runtime.onMessage.addListener((msg) => {
   } else if (msg.action === 'UPDATE_ARABIC_STYLE') {
     if (fontEnabled) updateDynamicStyles(msg.arabicFont, msg.arabicSize);
   }
-});
+};
+chrome.runtime.onMessage.addListener(onPopupMessage);
 
 // --- Watch for dynamic content (Ajax/SPA) ---
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
@@ -450,6 +459,23 @@ function stopObserver() {
   firstPendingAt = 0;
   observing = false;
 }
+
+// --- One live copy per page ---
+// After an update, background.js runs this script again in tabs that are already
+// open. The newest copy takes over and switches off any earlier one.
+const instance = globalThis as { __rtlizeStop?: () => void };
+instance.__rtlizeStop?.();
+instance.__rtlizeStop = () => {
+  stopped = true;
+  stopObserver();
+  stopSelection();
+  document.removeEventListener('DOMContentLoaded', run);
+  try {
+    chrome.runtime.onMessage.removeListener(onPopupMessage);
+  } catch {
+    // This copy belongs to a version that has been replaced.
+  }
+};
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', run);

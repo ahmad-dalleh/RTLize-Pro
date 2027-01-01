@@ -28,3 +28,16 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     });
   return true; // Keep the message channel open for the async response
 });
+
+// Chrome, Edge and Opera stop the old content script in open tabs when the
+// extension updates, and load the new one only after a refresh. Start it there
+// right away. Firefox does this itself, so its manifest has no "scripting".
+chrome.runtime.onInstalled.addListener(async ({ reason }) => {
+  if (!chrome.scripting || (reason !== 'install' && reason !== 'update')) return;
+  const files = chrome.runtime.getManifest().content_scripts[0].js;
+  const tabs = await chrome.tabs.query({ url: ['http://*/*', 'https://*/*', 'file:///*'], discarded: false });
+  for (const tab of tabs) {
+    // Some pages (web stores, error pages) don't allow extensions.
+    chrome.scripting.executeScript({ target: { tabId: tab.id }, files }).catch(() => {});
+  }
+});

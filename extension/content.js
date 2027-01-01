@@ -234,6 +234,8 @@
     ...Array.isArray(map[domain()]) ? map[domain()] : [],
     ...Array.isArray(map[pagePath()]) ? map[pagePath()] : []
   ];
+  var usedOnThisSite = (keys) => keys.some((key) => key === domain() || key.startsWith(`${domain()}/`));
+  var stopped = false;
   var fontEnabled = false;
   var fontsApplied = false;
   var currentArabicFont = "default";
@@ -411,7 +413,7 @@
       return;
     }
     chrome.storage.local.get(SETTING_KEYS, (result) => {
-      if (!contextValid()) return;
+      if (stopped || !contextValid()) return;
       const s = result;
       const root = document.body || document.documentElement;
       if (!root) return;
@@ -435,11 +437,14 @@
         if (flipped.length > 0) console.log(`RTLize Pro: ${flipped.length} Arabic block(s) set to RTL`);
       }
       if (fontEnabled) applyFontFamilyToAllArabic(root);
-      if (!autoEnabled && !fontEnabled && rtlSelectors.length === 0 && ltrSelectors.length === 0) {
-        stopObserver();
-      } else {
-        startObserver();
-      }
+      const siteKeys = [
+        ...s.enabledDomains ?? [],
+        ...s.enabledFontDomains ?? [],
+        ...Object.keys(s.manualSelectors ?? {}),
+        ...Object.keys(s.manualLtrSelectors ?? {})
+      ];
+      if (usedOnThisSite(siteKeys)) startObserver();
+      else stopObserver();
     });
   };
   var isSelecting = false;
@@ -515,7 +520,7 @@
     document.addEventListener("keydown", onKeyDown, true);
     console.log(`RTLize Pro: ${mode.toUpperCase()} selection mode on for ${targetKey}. Click an element or press Esc.`);
   };
-  chrome.runtime.onMessage.addListener((msg) => {
+  var onPopupMessage = (msg) => {
     if (!contextValid()) return;
     if (msg.action === "START_SELECTION") {
       startSelection(msg.targetKey, "rtl");
@@ -524,7 +529,8 @@
     } else if (msg.action === "UPDATE_ARABIC_STYLE") {
       if (fontEnabled) updateDynamicStyles(msg.arabicFont, msg.arabicSize);
     }
-  });
+  };
+  chrome.runtime.onMessage.addListener(onPopupMessage);
   var debounceTimer;
   var firstPendingAt = 0;
   var observing = false;
@@ -562,6 +568,18 @@
     firstPendingAt = 0;
     observing = false;
   }
+  var instance = globalThis;
+  instance.__rtlizeStop?.();
+  instance.__rtlizeStop = () => {
+    stopped = true;
+    stopObserver();
+    stopSelection();
+    document.removeEventListener("DOMContentLoaded", run);
+    try {
+      chrome.runtime.onMessage.removeListener(onPopupMessage);
+    } catch {
+    }
+  };
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", run);
   } else {
